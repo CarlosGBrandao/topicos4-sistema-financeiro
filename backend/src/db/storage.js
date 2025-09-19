@@ -6,6 +6,8 @@ const DEFAULT_DATA = {
   users: [],
   refreshTokens: [],
   securityEvents: [],
+  partners: [],
+  loans: [],
 };
 
 const ensureDatabase = async () => {
