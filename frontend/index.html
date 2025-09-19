@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Amigão Bank • Cofre Digital para Agiotas Exigentes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-api-base-url="http://localhost:4000">
+    <canvas id="background-canvas" aria-hidden="true"></canvas>
+    <main class="shell">
+      <section class="brand-panel">
+        <div class="brand-content">
+          <span class="badge">Amigão Bank</span>
+          <h1>Controle total, sigilo absoluto.</h1>
+          <p>
+            Uma central de autenticação feita para quem não pode vacilar. Monitore acessos, ative múltiplas camadas de segurança
+            e proteja seu império financeiro com estilo.
+          </p>
+          <ul class="perks">
+            <li><strong>Autenticação forte</strong> com Argon-grade hashing e TOTP</li>
+            <li><strong>Monitoramento inteligente</strong> de eventos suspeitos em tempo real</li>
+            <li><strong>Design executivo</strong> pronto para impressionar qualquer investidor</li>
+          </ul>
+        </div>
+        <footer>
+          <small>© <span id="year"></span> Amigão Bank Segurança Digital</small>
+        </footer>
+      </section>
+      <section class="workspace">
+        <div id="auth-section" class="card glass">
+          <div class="tabs" role="tablist">
+            <button class="tab active" data-target="login-panel" role="tab" aria-selected="true">Entrar</button>
+            <button class="tab" data-target="register-panel" role="tab" aria-selected="false">Criar conta</button>
+          </div>
+          <div class="panels">
+            <section id="login-panel" class="panel active" role="tabpanel">
+              <form id="login-form" autocomplete="off">
+                <div class="field">
+                  <label for="login-email">E-mail</label>
+                  <input id="login-email" name="email" type="email" placeholder="ex: don@amigao.com" required />
+                </div>
+                <div class="field">
+                  <label for="login-password">Senha</label>
+                  <input id="login-password" name="password" type="password" placeholder="Senha ultra secreta" required />
+                </div>
+                <div class="mfa-extra">
+                  <details>
+                    <summary>Tenho código de verificação</summary>
+                    <div class="field">
+                      <label for="login-totp">Código TOTP</label>
+                      <input id="login-totp" name="totp" type="text" inputmode="numeric" pattern="\d*" placeholder="123 456" />
+                    </div>
+                    <div class="field">
+                      <label for="login-backup">Código de backup</label>
+                      <input id="login-backup" name="backup" type="text" placeholder="XXXX-XXXX" />
+                    </div>
+                  </details>
+                </div>
+                <button class="primary" type="submit">Acessar cofre</button>
+              </form>
+            </section>
+            <section id="register-panel" class="panel" role="tabpanel">
+              <form id="register-form" autocomplete="off">
+                <div class="field">
+                  <label for="register-name">Nome completo</label>
+                  <input id="register-name" name="name" type="text" placeholder="Seu codinome preferido" required />
+                </div>
+                <div class="field">
+                  <label for="register-email">E-mail</label>
+                  <input id="register-email" name="email" type="email" placeholder="ex: rainha@juros.com" required />
+                </div>
+                <div class="field">
+                  <label for="register-password">Senha</label>
+                  <input id="register-password" name="password" type="password" placeholder="Crie uma senha nível máster" required />
+                  <p class="hint">Min. 12 caracteres com letras maiúsculas, minúsculas, números e símbolo.</p>
+                </div>
+                <button class="primary" type="submit">Cadastrar e proteger</button>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <div id="dashboard-section" class="dashboard hidden">
+          <header class="dashboard-header glass">
+            <div>
+              <p class="greeting">Bem-vindo, <span id="user-name"></span></p>
+              <p class="subtitle">Seu quartel-general de segurança digital está pronto.</p>
+            </div>
+            <div class="header-actions">
+              <button id="logout-btn" class="ghost">Sair</button>
+            </div>
+          </header>
+
+          <section class="grid">
+            <article class="glass highlight">
+              <h2>Perfil blindado</h2>
+              <dl class="profile">
+                <div>
+                  <dt>Nome</dt>
+                  <dd id="profile-name">—</dd>
+                </div>
+                <div>
+                  <dt>E-mail</dt>
+                  <dd id="profile-email">—</dd>
+                </div>
+                <div>
+                  <dt>MFA</dt>
+                  <dd id="profile-mfa" class="status">—</dd>
+                </div>
+                <div>
+                  <dt>Última troca de senha</dt>
+                  <dd id="profile-password-updated">—</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="glass security-center">
+              <header>
+                <h2>Centro de Segurança</h2>
+                <span id="mfa-status-pill" class="pill">—</span>
+              </header>
+              <div class="actions">
+                <button id="enable-mfa-btn" class="primary">Ativar MFA</button>
+                <button id="disable-mfa-btn" class="ghost">Desativar MFA</button>
+                <button id="backup-codes-btn" class="outline">Gerar códigos de backup</button>
+              </div>
+              <div id="mfa-info" class="info-box hidden"></div>
+            </article>
+
+            <article class="glass">
+              <h2>Alterar senha mestra</h2>
+              <form id="password-form">
+                <div class="field">
+                  <label for="current-password">Senha atual</label>
+                  <input id="current-password" name="currentPassword" type="password" required />
+                </div>
+                <div class="field">
+                  <label for="new-password">Nova senha</label>
+                  <input id="new-password" name="newPassword" type="password" required />
+                  <p class="hint">Força máxima: use maiúsculas, minúsculas, números e símbolo.</p>
+                </div>
+                <button class="primary" type="submit">Atualizar senha</button>
+              </form>
+            </article>
+
+            <article class="glass events">
+              <header>
+                <h2>Diário de eventos</h2>
+                <button id="refresh-events-btn" class="ghost">Atualizar</button>
+              </header>
+              <ul id="events-list" class="timeline"></ul>
+            </article>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-content glass">
+        <button class="close" aria-label="Fechar">×</button>
+        <div class="modal-body"></div>
+      </div>
+    </div>
+
+    <div id="toast-stack" aria-live="assertive"></div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
