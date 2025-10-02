@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+const cpfRegex = /^\d{11}$/;
+const rgRegex = /^[0-9A-Za-z.-]{5,}$/;
+const phoneRegex = /^\d{10,11}$/;
+
+const clientSchema = z.object({
+  fullName: z.string().min(3, 'Nome obrigatório'),
+  cpf: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => cpfRegex.test(value), 'CPF inválido'),
+  rg: z.string().min(3, 'RG obrigatório').refine((value) => rgRegex.test(value), 'RG inválido'),
+  primaryPhone: z
+    .string()
+    .transform((value) => value.replace(/\D/g, ''))
+    .refine((value) => phoneRegex.test(value), 'Telefone inválido'),
+  secondaryPhone: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.replace(/\D/g, '') : undefined)),
+  residentialAddress: z.string().min(3, 'Endereço residencial obrigatório'),
+  workAddress: z.string().min(3, 'Endereço de trabalho obrigatório'),
+  familyContactName: z.string().optional(),
+  familyContactPhone: z
+    .string()
+    .optional()
+    .transform((value) => (value ? value.replace(/\D/g, '') : undefined)),
+  origin: z.enum(['INDICACAO', 'FACEBOOK', 'INSTAGRAM', 'OUTROS'])
+});
+
+const paymentDateSchema = z
+  .string()
+  .or(z.date())
+  .transform((value) => new Date(value))
+  .refine((date) => !Number.isNaN(date.getTime()), 'Data de pagamento inválida');
+
+export const loanCreateSchema = z.object({
+  client: clientSchema,
+  orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']),
+  paymentDate: paymentDateSchema,
+  principal: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => value > 0, 'Valor do empréstimo deve ser positivo'),
+  interestPercent: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => value >= 0 && value <= 100, 'Percentual de juros inválido'),
+  partnerIds: z.array(z.string()).default([]),
+  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO']).default('PENDENTE'),
+  creditorDisplayName: z.string().optional()
+});
+
+export const loanUpdateSchema = z.object({
+  client: clientSchema.partial().optional(),
+  orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']).optional(),
+  paymentDate: paymentDateSchema.optional(),
+  principal: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => (Number.isNaN(value) ? false : value > 0), 'Valor inválido')
+    .optional(),
+  interestPercent: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => value >= 0 && value <= 100, 'Percentual inválido')
+    .optional(),
+  partnerIds: z.array(z.string()).optional(),
+  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO']).optional(),
+  creditorDisplayName: z.string().optional()
+});
+
+export const loanStatusSchema = z.object({
+  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO'])
+});
+
+export const occurrenceSchema = z.object({
+  note: z.string().min(3, 'Observação obrigatória')
+});

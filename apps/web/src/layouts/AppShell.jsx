@@ -1,0 +1,83 @@
+import { Menu, LogOut, LineChart, Users, Landmark } from 'lucide-react';
+import { NavLink } from 'react-router-dom';
+import { useState } from 'react';
+import clsx from 'clsx';
+import { useAuth } from '../stores/auth.js';
+
+const navItems = [
+  { to: '/dashboard', label: 'Dashboard', icon: LineChart },
+  { to: '/partners', label: 'Parceiros', icon: Users },
+  { to: '/loans', label: 'Empréstimos', icon: Landmark }
+];
+
+export default function AppShell({ children }) {
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="flex min-h-screen bg-muted">
+        <aside
+          className={clsx(
+            'fixed inset-y-0 left-0 z-40 w-64 transform bg-white shadow-lg transition-transform lg:static lg:translate-x-0',
+            open ? 'translate-x-0' : '-translate-x-full'
+          )}
+        >
+          <div className="flex items-center justify-between border-b px-6 py-4">
+            <span className="text-lg font-semibold text-primary">Banco Amigão</span>
+            <button
+              className="rounded-full p-2 text-slate-600 hover:bg-muted lg:hidden"
+              onClick={() => setOpen(false)}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
+          <nav className="flex flex-col gap-1 p-4">
+            {navItems.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  clsx(
+                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
+                    isActive
+                      ? 'bg-primary text-white shadow'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  )
+                }
+                onClick={() => setOpen(false)}
+              >
+                <Icon className="h-5 w-5" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </aside>
+        <div className="flex min-h-screen flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-white px-6 py-4 shadow-sm">
+            <div className="flex items-center gap-3">
+              <button
+                className="rounded-full p-2 text-slate-600 hover:bg-muted lg:hidden"
+                onClick={() => setOpen((prev) => !prev)}
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div>
+                <h1 className="text-lg font-semibold text-slate-800">Bem-vindo, {user?.name}</h1>
+                <p className="text-xs text-slate-500">Controle seus empréstimos com carinho.</p>
+              </div>
+            </div>
+            <button
+              className="inline-flex items-center gap-2 rounded-full border border-primary px-3 py-1.5 text-sm font-semibold text-primary transition hover:bg-primary hover:text-white"
+              onClick={logout}
+            >
+              <LogOut className="h-4 w-4" /> Sair
+            </button>
+          </header>
+          <main className="flex-1 px-4 py-6 lg:px-8">
+            <div className="mx-auto max-w-7xl">{children}</div>
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}

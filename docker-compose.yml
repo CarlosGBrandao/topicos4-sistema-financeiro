@@ -1,0 +1,37 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: amigao
+      POSTGRES_USER: amigao
+      POSTGRES_PASSWORD: amigao
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      DATABASE_PROVIDER: postgresql
+      DATABASE_URL: postgresql://amigao:amigao@db:5432/amigao
+      JWT_SECRET: sua_chave_segura_aqui
+      DOCUMENT_CITY: Manaus
+      CREDITOR_NAME: Banco Amigão
+      PORT: 4000
+    depends_on:
+      - db
+    ports:
+      - '4000:4000'
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    depends_on:
+      - api
+    ports:
+      - '5173:5173'
+volumes:
+  pgdata:
