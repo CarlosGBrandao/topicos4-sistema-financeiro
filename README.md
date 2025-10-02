@@ -1,0 +1,56 @@
+# Banco Amigão
+
+Banco Amigão é um sistema full-stack de controle de empréstimos pensado para o CEO "Mago" administrar parceiros, clientes e operações de crédito com eficiência e carinho. O monorepo reúne frontend React e backend Express compartilhando padrões de qualidade, autenticação segura (JWT) e geração de documentos oficiais em PDF.
+
+## Visão geral
+
+- **Autenticação restrita** ao CEO (`rick.brandao@icloud.com` / `Senha2020@@`).
+- **Dashboard analítico** com cartões estratégicos e gráficos anuais/mensais (principal x total com juros).
+- **Gestão de parceiros** com busca inteligente, alternância de atividade, alertas para duplicidades e fluxo de criação/edição.
+- **Operações de empréstimo** completas: filtros combinados, status editável, geração de contratos/declarações/nota promissória, cálculo automático de juros e atraso, cobrança via WhatsApp e histórico de ocorrências.
+- **Documentos oficiais** (Contrato, Declaração de Dívida, Confissão de Dívida, Nota Promissória) gerados em PDF com layout caprichado e preenchimento dinâmico.
+- **Seeds de dados** com CEO e parceiros iniciais (Vitor e Igor).
+
+> _Sugestão:_ inclua capturas/gifs do Dashboard, listagem de parceiros e tela de empréstimos após executar o projeto localmente para documentação visual.
+
+## Arquitetura do monorepo
+
+```
+.
+├── apps
+│   ├── api   # Node.js + Express + Prisma
+│   └── web   # React + Vite + Tailwind CSS
+├── README.md
+└── README-RUN.md
+```
+
+### Backend (apps/api)
+- Express, Prisma ORM (SQLite dev / PostgreSQL prod), validações com Zod.
+- JWT + bcrypt, middleware de segurança e respostas padronizadas `{ data, error }`.
+- Rotas para autenticação, dashboard, parceiros, empréstimos, ocorrências e PDFs.
+- Seeds (`npm run db:seed`) geram CEO e parceiros Vitor/Igor.
+- Testes mínimos (`npm test`) asseguram cálculos de juros e atraso.
+
+### Frontend (apps/web)
+- React 18 com Vite, Tailwind, Radix UI, React Hook Form + Zod.
+- Axios + interceptors para token JWT, armazenamento em `localStorage`.
+- Tabelas responsivas, gráficos (Recharts), selects avançados (react-select) e máscaras amigáveis (react-currency-input-field, react-datepicker).
+- Toasts contextuais, estados de loading/empty e UX mobile-first.
+
+### Documentos e PDFs
+- Modelos prontos com pdfmake (fonte Roboto) gerando quatro documentos oficiais.
+- Endpoints extras: `/loans/:id/documents/confissao-divida` e `/loans/:id/documents/nota-promissoria` com preenchimento completo, testemunhas opcionais e formatos solicitados.
+
+### Docker (opcional)
+- `docker-compose.yml` sobe Postgres + API + Web configurados para produção containerizada.
+
+## Roadmap sugerido
+
+1. Instalar dependências (`npm run install:all`).
+2. Preparar banco (`npm run db:push` + `npm run db:seed`).
+3. Rodar em desenvolvimento (`npm run dev`) e acessar `http://localhost:5173`.
+4. Registrar operações, gerar PDFs e cobrar clientes com um clique.
+
+## Créditos
+
+Projeto criado com dedicação para o CEO Mago e sua equipe de parceiros do Banco Amigão. 💚

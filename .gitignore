@@ -1,7 +1,10 @@
 node_modules/
-.env
-backend/.env
-frontend/.env
-backend/data/db.json
-backend/data/*.log
+.npm/
 .DS_Store
+.env
+apps/api/.env
+apps/web/.env
+prisma/dev.db
+prisma/dev.db-journal
+coverage/
+*.log
