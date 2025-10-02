@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import ptBR from 'date-fns/locale/pt-BR/index.js';
 
 const ORGAO_LABELS = {
   ORGAO_1: 'Órgão 1',

@@ -16,9 +16,7 @@ import { fmtBRL, fmtDate, fmtDateLong, orgaoLabel, shortId } from '../utils/form
 const loanSelect = {
   include: {
     client: true,
-    loanPartners: {
-      include: { partner: true }
-    },
+    loanPartners: { include: { partner: true } },
     occurrences: {
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { id: true, name: true } } }
@@ -28,7 +26,7 @@ const loanSelect = {
 
 const buildLoanResponse = (loan) => {
   const partners = loan.loanPartners.map((lp) => lp.partner);
-  const partnerNames = partners.map((partner) => partner.name);
+  const partnerNames = partners.map((p) => p.name);
   const principal = Number(loan.principal);
   const totalWithInterest = Number(loan.totalWithInterest);
   const interestPercent = Number(loan.interestPercent);
@@ -74,14 +72,14 @@ const buildLoanResponse = (loan) => {
       shareValue,
       sharesCount,
       ceoShare: shareValue,
-      partnerShares: partners.map((partner) => ({ partnerId: partner.id, name: partner.name, share: shareValue }))
+      partnerShares: partners.map((p) => ({ partnerId: p.id, name: p.name, share: shareValue }))
     },
-    occurrences: loan.occurrences.map((occurrence) => ({
-      id: occurrence.id,
-      note: occurrence.note,
-      createdAt: occurrence.createdAt,
-      createdAtFormatted: fmtDateLong(occurrence.createdAt),
-      user: occurrence.user
+    occurrences: loan.occurrences.map((o) => ({
+      id: o.id,
+      note: o.note,
+      createdAt: o.createdAt,
+      createdAtFormatted: fmtDateLong(o.createdAt),
+      user: o.user
     }))
   };
 };
@@ -110,29 +108,17 @@ export const listLoans = async (req, res) => {
       filters.push({
         client: {
           OR: [
-            { fullName: { contains: query, mode: 'insensitive' } },
-            { cpf: { contains: query.replace(/\D/g, '') } },
-            { rg: { contains: query, mode: 'insensitive' } }
+            { fullName: { contains: String(query) } },
+            { cpf: { contains: String(query).replace(/\D/g, '') } },
+            { rg: { contains: String(query) } }
           ]
         }
       });
     }
 
-    if (orgao) {
-      filters.push({ orgao });
-    }
-
-    if (partnerId) {
-      filters.push({
-        loanPartners: {
-          some: { partnerId }
-        }
-      });
-    }
-
-    if (status) {
-      filters.push({ status });
-    }
+    if (orgao) filters.push({ orgao });
+    if (partnerId) filters.push({ loanPartners: { some: { partnerId } } });
+    if (status) filters.push({ status });
 
     if (startDate || endDate) {
       filters.push({
@@ -159,8 +145,7 @@ export const listLoans = async (req, res) => {
     }
 
     res.json({ data: { items: normalized, total, page: Number(page), pageSize: take }, error: null });
-  } catch (error) {
-    console.error(error);
+  } catch {
     res.status(500).json({ data: null, error: 'Erro ao listar empréstimos' });
   }
 };
@@ -178,8 +163,7 @@ const syncLoanPartners = async (tx, loanId, partnerIds = []) => {
   await tx.loanPartner.deleteMany({ where: { loanId } });
   if (!partnerIds?.length) return;
   await tx.loanPartner.createMany({
-    data: partnerIds.map((partnerId) => ({ loanId, partnerId })),
-    skipDuplicates: true
+    data: partnerIds.map((partnerId) => ({ loanId, partnerId }))
   });
 };
 
@@ -224,7 +208,6 @@ export const createLoan = async (req, res) => {
     const ensured = await ensureLoanRelations(result);
     res.status(201).json({ data: buildLoanResponse(ensured), error: null });
   } catch (error) {
-    console.error(error);
     if (error?.issues) {
       return res.status(400).json({ data: null, error: error.issues.map((i) => i.message).join(', ') });
     }
@@ -243,10 +226,7 @@ export const updateLoan = async (req, res) => {
     }
 
     const clientData = payload.client
-      ? {
-          ...existing.client,
-          ...payload.client
-        }
+      ? { ...existing.client, ...payload.client }
       : null;
 
     const principal = payload.principal ?? Number(existing.principal);
@@ -282,7 +262,6 @@ export const updateLoan = async (req, res) => {
     const ensured = await ensureLoanRelations(updatedLoan);
     res.json({ data: buildLoanResponse(ensured), error: null });
   } catch (error) {
-    console.error(error);
     if (error?.issues) {
       return res.status(400).json({ data: null, error: error.issues.map((i) => i.message).join(', ') });
     }
@@ -304,7 +283,6 @@ export const updateLoanStatus = async (req, res) => {
     const ensured = await ensureLoanRelations(refreshed);
     res.json({ data: buildLoanResponse(ensured), error: null });
   } catch (error) {
-    console.error(error);
     if (error?.issues) {
       return res.status(400).json({ data: null, error: error.issues.map((i) => i.message).join(', ') });
     }
@@ -321,8 +299,7 @@ export const getLoanById = async (req, res) => {
     }
     const ensured = await ensureLoanRelations(loan);
     res.json({ data: buildLoanResponse(ensured), error: null });
-  } catch (error) {
-    console.error(error);
+  } catch {
     res.status(500).json({ data: null, error: 'Erro ao obter empréstimo' });
   }
 };
@@ -346,7 +323,6 @@ export const createOccurrence = async (req, res) => {
 
     res.status(201).json({ data: occurrence, error: null });
   } catch (error) {
-    console.error(error);
     if (error?.issues) {
       return res.status(400).json({ data: null, error: error.issues.map((i) => i.message).join(', ') });
     }

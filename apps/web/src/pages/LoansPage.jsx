@@ -44,6 +44,15 @@ const originOptions = [
   { value: 'OUTROS', label: 'Outros' }
 ];
 
+// Converte strings "1.234,56" -> 1234.56 e "10,5" -> 10.5
+const parseBRNumber = (v) => {
+  if (v === '' || v === null || v === undefined) return NaN;
+  if (typeof v === 'number') return v;
+  const s = String(v).replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : NaN;
+};
+
 const loanSchema = z.object({
   client: z.object({
     fullName: z.string().min(3, 'Nome obrigatório'),
@@ -59,8 +68,14 @@ const loanSchema = z.object({
   }),
   orgao: z.string(),
   paymentDate: z.date({ required_error: 'Data de pagamento obrigatória' }),
-  principal: z.number().positive('Valor deve ser maior que zero'),
-  interestPercent: z.number().min(0).max(100),
+  principal: z.preprocess(
+    (v) => parseBRNumber(v),
+    z.number().positive('Valor deve ser maior que zero')
+  ),
+  interestPercent: z.preprocess(
+    (v) => parseBRNumber(v),
+    z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')
+  ),
   partnerIds: z.array(z.string()).optional()
 });
 
@@ -98,8 +113,8 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
       },
       orgao: 'ORGAO_1',
       paymentDate: new Date(),
-      principal: 0,
-      interestPercent: 0,
+      principal: '',          // string durante edição
+      interestPercent: '',    // string durante edição
       partnerIds: []
     }
   });
@@ -211,13 +226,23 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
             </h3>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Órgão vinculado</label>
-              <Controller
-                name="orgao"
-                control={control}
-                render={({ field }) => (
-                  <Select {...field} options={orgaoOptions} value={orgaoOptions.find((opt) => opt.value === field.value)} />
-                )}
-              />
+<Controller
+  name="orgao"
+  control={control}
+  render={({ field }) => (
+    <Select
+      options={orgaoOptions}
+      value={orgaoOptions.find((opt) => opt.value === field.value) ?? null}
+      onChange={(opt) => field.onChange(opt?.value ?? '')}
+      isClearable={false}
+      placeholder="Selecione..."
+    />
+  )}
+/>
+{errors.orgao && (
+  <p className="text-xs text-rose-500">{errors.orgao.message}</p>
+)}
+
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Data de pagamento</label>
@@ -235,24 +260,33 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 )}
               />
             </div>
+
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Valor principal</label>
               <Controller
-                name="principal"
-                control={control}
-                render={({ field }) => (
-                  <CurrencyInput
-                    intlConfig={{ locale: 'pt-BR', currency: 'BRL' }}
-                    decimalScale={2}
-                    decimalsLimit={2}
-                    value={field.value}
-                    onValueChange={(value) => field.onChange(Number(value || 0))}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                )}
-              />
+  name="principal"
+  control={control}
+  render={({ field }) => (
+    <CurrencyInput
+      value={field.value ?? ''}          // guardamos string
+      onValueChange={(val) => field.onChange(val ?? '')}
+      // API da v3:
+      prefix="R$ "
+      groupSeparator="."
+      decimalSeparator=","
+      allowDecimals
+      decimalsLimit={2}
+      allowNegative={false}
+      allowEmpty                          // deixa vazio ao invés de forçar 0,00
+      placeholder="R$ 0,00"
+      className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+    />
+  )}
+/>
+
               {errors.principal && <p className="text-xs text-rose-500">{errors.principal.message}</p>}
             </div>
+
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">% de juros</label>
               <Controller
@@ -260,11 +294,12 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 control={control}
                 render={({ field }) => (
                   <input
-                    type="number"
-                    step="0.1"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={field.value ?? ''}
+                    onChange={(e) => field.onChange(e.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                    value={field.value}
-                    onChange={(event) => field.onChange(Number(event.target.value))}
                   />
                 )}
               />
@@ -272,6 +307,7 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 <p className="text-xs text-rose-500">{errors.interestPercent.message}</p>
               )}
             </div>
+
             <div className="space-y-2 lg:col-span-2">
               <label className="text-xs font-semibold text-slate-500">Parceiros envolvidos</label>
               <Controller
@@ -395,16 +431,11 @@ export default function LoansPage() {
   const loadLoans = async (page = 1, extra = {}) => {
     setLoading(true);
     try {
-      const params = {
-        page,
-        pageSize: pagination.pageSize,
-        ...buildParams(extra)
-      };
+      const params = { page, pageSize: pagination.pageSize, ...buildParams(extra) };
       const response = await fetchLoans(params);
       setLoans(response.items);
       setPagination({ page, pageSize: pagination.pageSize, total: response.total });
-    } catch (error) {
-      console.error(error);
+    } catch {
       addToast({ type: 'error', message: 'Erro ao carregar empréstimos' });
     } finally {
       setLoading(false);

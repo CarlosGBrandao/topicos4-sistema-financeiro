@@ -2,7 +2,7 @@ import { Menu, LogOut, LineChart, Users, Landmark } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useState } from 'react';
 import clsx from 'clsx';
-import { useAuth } from '../stores/auth.js';
+import { useAuth } from '../stores/auth.jsx';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LineChart },
@@ -15,6 +15,7 @@ export default function AppShell({ children }) {
   const { user, logout } = useAuth();
 
   return (
+    <>
     <div className="flex min-h-screen bg-muted">
         <aside
           className={clsx(
@@ -78,6 +79,6 @@ export default function AppShell({ children }) {
           </main>
         </div>
       </div>
-    </div>
-  );
+ </>
+);
 }

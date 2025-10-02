@@ -1,29 +1,20 @@
-import prisma from '../lib/prisma.js';
-import { comparePassword } from '../lib/password.js';
-import { signToken } from '../lib/jwt.js';
-import { loginSchema } from '../schemas/auth.schema.js';
+import jwt from 'jsonwebtoken';
 
-export const login = async (req, res) => {
-  try {
-    const payload = loginSchema.parse(req.body);
-    const user = await prisma.user.findUnique({ where: { email: payload.email } });
+export function login(req, res) {
+  const { email, password } = req.body || {};
+  const { CEO_EMAIL, CEO_PASSWORD, JWT_SECRET } = process.env;
 
-    if (!user) {
-      return res.status(401).json({ data: null, error: 'Credenciais inválidas' });
-    }
+  const ok = (email && password) && (email === CEO_EMAIL && password === CEO_PASSWORD);
+  if (!ok) return res.status(401).json({ data: null, error: 'Credenciais inválidas' });
 
-    const isValid = await comparePassword(payload.password, user.passwordHash);
+  const token = jwt.sign(
+    { sub: 'ceo', email: CEO_EMAIL, name: 'Sr. Money', role: 'CEO' },
+    JWT_SECRET,
+    { expiresIn: '8h' }
+  );
 
-    if (!isValid) {
-      return res.status(401).json({ data: null, error: 'Credenciais inválidas' });
-    }
-
-    const token = signToken({ sub: user.id, role: user.role, name: user.name });
-    return res.json({ data: { token }, error: null });
-  } catch (error) {
-    if (error?.issues) {
-      return res.status(400).json({ data: null, error: error.issues.map((i) => i.message).join(', ') });
-    }
-    return res.status(500).json({ data: null, error: 'Erro ao autenticar' });
-  }
-};
+  return res.json({
+    data: { token, user: { id: 'ceo', name: 'Sr. Money', email: CEO_EMAIL, role: 'CEO' } },
+    error: null
+  });
+}

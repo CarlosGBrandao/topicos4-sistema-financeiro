@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../stores/auth.js';
+import { useAuth } from '../stores/auth.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 
 const loginSchema = z.object({
@@ -43,7 +43,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-bold text-primary">Banco Amigão</h1>
-          <p className="mt-2 text-sm text-slate-500">Acesso restrito ao CEO</p>
+          <p className="mt-2 text-sm text-slate-500">Acesso temporariamente restrito ao CEO</p>
         </div>
         <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-2">

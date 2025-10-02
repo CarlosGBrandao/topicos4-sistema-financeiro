@@ -7,9 +7,15 @@ import routes from './routes/index.js';
 
 const app = express();
 
-const { PORT = 4000, WEB_ORIGIN = '*' } = process.env;
+const { PORT = 4000, WEB_ORIGIN } = process.env;
+const corsOrigin =
+  WEB_ORIGIN && WEB_ORIGIN.length > 0
+    ? WEB_ORIGIN === '*'
+      ? true
+      : WEB_ORIGIN.split(',').map((s) => s.trim())
+    : ['http://localhost:5173'];
 
-app.use(cors({ origin: WEB_ORIGIN === '*' ? true : WEB_ORIGIN.split(','), credentials: true }));
+app.use(cors({ origin: corsOrigin, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 app.use(morgan('dev'));
@@ -21,7 +27,6 @@ app.get('/health', (req, res) => {
 app.use(routes);
 
 app.use((err, req, res, next) => {
-  console.error(err);
   const status = err.status || 500;
   res.status(status).json({ data: null, error: err.message || 'Erro interno do servidor' });
 });

@@ -1,5 +1,4 @@
 import prisma from '../lib/prisma.js';
-import { StatusEmprestimo } from '@prisma/client';
 
 export const calculateTotalWithInterest = (principal, interestPercent) => {
   const principalNumber = Number(principal);
@@ -14,7 +13,7 @@ export const determineOverdue = (paymentDate, status) => {
   const today = new Date();
   payment.setHours(0, 0, 0, 0);
   today.setHours(0, 0, 0, 0);
-  if (status === StatusEmprestimo.CONCLUIDO) return false;
+  if (status === 'CONCLUIDO') return false;  
   return payment < today;
 };
 

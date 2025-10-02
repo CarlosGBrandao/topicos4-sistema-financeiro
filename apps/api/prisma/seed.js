@@ -9,7 +9,7 @@ async function main() {
     where: { email: 'rick.brandao@icloud.com' },
     update: {},
     create: {
-      name: 'Mago',
+      name: 'Sr. Money',
       email: 'rick.brandao@icloud.com',
       passwordHash,
       role: 'CEO'
