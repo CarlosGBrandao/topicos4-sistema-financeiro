@@ -36,6 +36,12 @@ export const createOccurrence = async (id, payload) => {
   return response.data.data;
 };
 
+export const cancelLoan = async (id) => {
+  const api = getApiClient();
+  const response = await api.post(`/loans/${id}/cancel`);
+  return response.data.data;
+};
+
 export const downloadDocument = async (id, type, params = {}) => {
   const api = getApiClient();
   const response = await api.get(`/loans/${id}/documents/${type}`, {

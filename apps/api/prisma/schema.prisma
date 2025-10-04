@@ -17,6 +17,7 @@ model User {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
   occurrences  Occurrence[]
+  responsibleLoans Loan[]   @relation("LoanResponsible")
 }
 
 model Partner {
@@ -61,6 +62,13 @@ model Loan {
   totalWithInterest   Decimal
   overdue             Boolean
   creditorDisplayName String?
+  observations        String?
+  ceoPercentage       Decimal    @default(0)
+  interestAmount      Decimal    @default(0)
+  igorShare           Decimal    @default(0)
+  rickShare           Decimal    @default(0)
+  responsibleId       String?
+  responsible         User?      @relation("LoanResponsible", fields: [responsibleId], references: [id])
   loanPartners        LoanPartner[]
   occurrences         Occurrence[]
   updatedAt           DateTime   @updatedAt

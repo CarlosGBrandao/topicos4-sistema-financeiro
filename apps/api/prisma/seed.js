@@ -7,7 +7,7 @@ async function main() {
 
   const ceos = [
     {
-      name: 'Sr. Money',
+      name: 'Rick Brandão',
       email: 'rick.brandao@icloud.com',
       role: 'CEO',
       loginEnabled: true
@@ -17,12 +17,6 @@ async function main() {
       email: 'igor@amigao.bank',
       role: 'CEO',
       loginEnabled: false
-    },
-    {
-      name: 'Alemao',
-      email: 'admin.filho@gmail.com',
-      role: 'CEO',
-      loginEnabled: true
     }
   ];
 
