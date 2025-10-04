@@ -55,20 +55,21 @@ export const getDashboardSummary = async (req, res) => {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
     const monthsBackStart = new Date(now.getFullYear(), now.getMonth() - 11, 1);
 
+    const baseWhere = { status: { not: 'CANCELADO' } };
     const [partners, loansYear, loansMonthRange] = await Promise.all([
       prisma.partner.count({ where: { active: true } }),
       prisma.loan.findMany({
-        where: { createdAt: { gte: yearStart } },
+        where: { ...baseWhere, createdAt: { gte: yearStart } },
         include: { client: true }
       }),
       prisma.loan.findMany({
-        where: { createdAt: { gte: monthsBackStart } },
+        where: { ...baseWhere, createdAt: { gte: monthsBackStart } },
         include: { client: true }
       })
     ]);
 
     const overdueLoansRaw = await prisma.loan.findMany({
-      where: { status: { not: 'CONCLUIDO' } },
+      where: { status: { notIn: ['CONCLUIDO', 'CANCELADO'] } },
       include: { client: true }
     });
 
@@ -81,6 +82,7 @@ export const getDashboardSummary = async (req, res) => {
     const totalYear = sumLoansField(loansYear, 'totalWithInterest');
     const overdueCount = overdueLoans.length;
     const overdueTotal = sumLoansField(overdueLoans, 'totalWithInterest');
+    const interestTotal = sumLoansField(loansYear, 'interestAmount');
 
     const monthlySeries = generateMonthlySeries(loansMonthRange, 12);
     const monthLoans = loansMonthRange.filter((loan) => loan.createdAt >= monthStart);
@@ -91,6 +93,7 @@ export const getDashboardSummary = async (req, res) => {
         cards: {
           activePartners: partners,
           totalYear: Number(totalYear.toFixed(2)),
+          interestYear: Number(interestTotal.toFixed(2)),
           overdueCount,
           overdueTotal: Number(overdueTotal.toFixed(2))
         },

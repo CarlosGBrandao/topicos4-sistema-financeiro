@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, PiggyBank, AlarmClock, Coins } from 'lucide-react';
+import { Users, PiggyBank, AlarmClock, Coins, TrendingUp } from 'lucide-react';
 import StatCard from '../components/StatCard.jsx';
 import DualLineChart from '../components/DualLineChart.jsx';
 import { fetchDashboardSummary } from '../services/dashboard.js';
@@ -38,7 +38,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           icon={Users}
           label="Parceiros ativos"
@@ -50,6 +50,12 @@ export default function DashboardPage() {
           label="Total movimentado no ano"
           value={loading ? '...' : fmtCurrency(cards.totalYear)}
           helper="Soma com juros no ano corrente"
+        />
+        <StatCard
+          icon={TrendingUp}
+          label="Lucro (juros)"
+          value={loading ? '...' : fmtCurrency(cards.interestYear)}
+          helper="Lucro bruto previsto para os CEOs e parceiros"
         />
         <StatCard
           icon={AlarmClock}

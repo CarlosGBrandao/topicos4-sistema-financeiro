@@ -49,9 +49,16 @@ export const loanCreateSchema = z.object({
     .or(z.number())
     .transform((value) => Number(value))
     .refine((value) => value >= 0 && value <= 100, 'Percentual de juros inválido'),
+  ceoPercentage: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => value >= 0 && value <= 100, '% dos CEOs deve estar entre 0 e 100'),
   partnerIds: z.array(z.string()).default([]),
-  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO']).default('PENDENTE'),
-  creditorDisplayName: z.string().optional()
+  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).default('PENDENTE'),
+  creditorDisplayName: z.string().optional(),
+  observations: z.string().max(2000).optional(),
+  responsibleId: z.string().min(1, 'Responsável obrigatório')
 });
 
 export const loanUpdateSchema = z.object({
@@ -70,9 +77,17 @@ export const loanUpdateSchema = z.object({
     .transform((value) => Number(value))
     .refine((value) => value >= 0 && value <= 100, 'Percentual inválido')
     .optional(),
+  ceoPercentage: z
+    .string()
+    .or(z.number())
+    .transform((value) => Number(value))
+    .refine((value) => value >= 0 && value <= 100, '% dos CEOs inválido')
+    .optional(),
   partnerIds: z.array(z.string()).optional(),
-  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO']).optional(),
-  creditorDisplayName: z.string().optional()
+  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).optional(),
+  creditorDisplayName: z.string().optional(),
+  observations: z.string().max(2000).optional(),
+  responsibleId: z.string().min(1, 'Responsável obrigatório').optional()
 });
 
 export const loanStatusSchema = z.object({

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  cancelLoan,
   createLoan,
   createOccurrence,
   getLoanById,
@@ -24,6 +25,7 @@ router.post('/', createLoan);
 router.get('/:id', getLoanById);
 router.put('/:id', updateLoan);
 router.patch('/:id/status', updateLoanStatus);
+router.post('/:id/cancel', cancelLoan);
 router.post('/:id/occurrences', createOccurrence);
 router.get('/:id/documents/contract', getLoanContract);
 router.get('/:id/documents/debt', getLoanDebt);
