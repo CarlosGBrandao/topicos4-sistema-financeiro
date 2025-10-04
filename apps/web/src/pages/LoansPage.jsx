@@ -44,7 +44,6 @@ const originOptions = [
   { value: 'OUTROS', label: 'Outros' }
 ];
 
-// Converte strings "1.234,56" -> 1234.56 e "10,5" -> 10.5
 const parseBRNumber = (v) => {
   if (v === '' || v === null || v === undefined) return NaN;
   if (typeof v === 'number') return v;
@@ -68,23 +67,15 @@ const loanSchema = z.object({
   }),
   orgao: z.string(),
   paymentDate: z.date({ required_error: 'Data de pagamento obrigatória' }),
-  principal: z.preprocess(
-    (v) => parseBRNumber(v),
-    z.number().positive('Valor deve ser maior que zero')
-  ),
-  interestPercent: z.preprocess(
-    (v) => parseBRNumber(v),
-    z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')
-  ),
+  principal: z.preprocess((v) => parseBRNumber(v), z.number().positive('Valor deve ser maior que zero')),
+  interestPercent: z.preprocess((v) => parseBRNumber(v), z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')),
   partnerIds: z.array(z.string()).optional()
 });
 
 const phoneMask = (value) => {
   if (!value) return '';
   const digits = value.replace(/\D/g, '').slice(0, 11);
-  if (digits.length <= 10) {
-    return digits.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3');
-  }
+  if (digits.length <= 10) return digits.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3');
   return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3');
 };
 
@@ -113,8 +104,8 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
       },
       orgao: 'ORGAO_1',
       paymentDate: new Date(),
-      principal: '',          // string durante edição
-      interestPercent: '',    // string durante edição
+      principal: '',
+      interestPercent: '',
       partnerIds: []
     }
   });
@@ -128,29 +119,20 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
 
   return (
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 bg-slate-900/60" />
-      <Dialog.Content className="fixed left-1/2 top-1/2 h-[90vh] w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-8 shadow-xl">
+      <Dialog.Overlay className="fixed inset-0 z-[90] bg-slate-900/60" />
+      <Dialog.Content className="fixed left-1/2 top-1/2 z-[100] h-[90vh] w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl bg-white p-8 shadow-xl">
         <Dialog.Title className="text-lg font-semibold text-slate-800">Novo empréstimo</Dialog.Title>
         <form className="mt-6 space-y-6" onSubmit={handleSubmit(submit)}>
           <section className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 lg:grid-cols-2">
-            <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Dados do cliente
-            </h3>
+            <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Dados do cliente</h3>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Nome completo</label>
-              <input
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                {...register('client.fullName')}
-              />
+              <input className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" {...register('client.fullName')} />
               {errors.client?.fullName && <p className="text-xs text-rose-500">{errors.client.fullName.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">CPF</label>
-              <input
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={client.cpf}
-                onChange={(event) => setValue('client.cpf', event.target.value.replace(/\D/g, ''))}
-              />
+              <input className="w-full rounded-lg border border-slate-200 px-3 py-2" value={client.cpf} onChange={(event) => setValue('client.cpf', event.target.value.replace(/\D/g, ''))} />
               {errors.client?.cpf && <p className="text-xs text-rose-500">{errors.client.cpf.message}</p>}
             </div>
             <div className="space-y-2">
@@ -160,36 +142,22 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Telefone principal</label>
-              <input
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={phoneMask(client.primaryPhone)}
-                onChange={(event) => setValue('client.primaryPhone', event.target.value.replace(/\D/g, ''))}
-              />
-              {errors.client?.primaryPhone && (
-                <p className="text-xs text-rose-500">{errors.client.primaryPhone.message}</p>
-              )}
+              <input className="w-full rounded-lg border border-slate-200 px-3 py-2" value={phoneMask(client.primaryPhone)} onChange={(event) => setValue('client.primaryPhone', event.target.value.replace(/\D/g, ''))} />
+              {errors.client?.primaryPhone && <p className="text-xs text-rose-500">{errors.client.primaryPhone.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Telefone secundário</label>
-              <input
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={phoneMask(client.secondaryPhone || '')}
-                onChange={(event) => setValue('client.secondaryPhone', event.target.value.replace(/\D/g, ''))}
-              />
+              <input className="w-full rounded-lg border border-slate-200 px-3 py-2" value={phoneMask(client.secondaryPhone || '')} onChange={(event) => setValue('client.secondaryPhone', event.target.value.replace(/\D/g, ''))} />
             </div>
             <div className="space-y-2 lg:col-span-2">
               <label className="text-xs font-semibold text-slate-500">Endereço residencial</label>
               <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.residentialAddress')} />
-              {errors.client?.residentialAddress && (
-                <p className="text-xs text-rose-500">{errors.client.residentialAddress.message}</p>
-              )}
+              {errors.client?.residentialAddress && <p className="text-xs text-rose-500">{errors.client.residentialAddress.message}</p>}
             </div>
             <div className="space-y-2 lg:col-span-2">
               <label className="text-xs font-semibold text-slate-500">Endereço profissional</label>
               <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.workAddress')} />
-              {errors.client?.workAddress && (
-                <p className="text-xs text-rose-500">{errors.client.workAddress.message}</p>
-              )}
+              {errors.client?.workAddress && <p className="text-xs text-rose-500">{errors.client.workAddress.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Contato familiar</label>
@@ -197,11 +165,7 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Telefone familiar</label>
-              <input
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={phoneMask(client.familyContactPhone || '')}
-                onChange={(event) => setValue('client.familyContactPhone', event.target.value.replace(/\D/g, ''))}
-              />
+              <input className="w-full rounded-lg border border-slate-200 px-3 py-2" value={phoneMask(client.familyContactPhone || '')} onChange={(event) => setValue('client.familyContactPhone', event.target.value.replace(/\D/g, ''))} />
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Origem do cliente</label>
@@ -210,10 +174,10 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 control={control}
                 render={({ field }) => (
                   <Select
-                    {...field}
                     options={originOptions}
-                    defaultValue={originOptions[0]}
-                    onChange={(selected) => field.onChange(selected.value)}
+                    value={originOptions.find((o) => o.value === field.value) ?? null}
+                    onChange={(selected) => field.onChange(selected?.value ?? '')}
+                    placeholder="Selecione..."
                   />
                 )}
               />
@@ -221,28 +185,23 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
           </section>
 
           <section className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-2">
-            <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Informações do empréstimo
-            </h3>
+            <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Informações do empréstimo</h3>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Órgão vinculado</label>
-<Controller
-  name="orgao"
-  control={control}
-  render={({ field }) => (
-    <Select
-      options={orgaoOptions}
-      value={orgaoOptions.find((opt) => opt.value === field.value) ?? null}
-      onChange={(opt) => field.onChange(opt?.value ?? '')}
-      isClearable={false}
-      placeholder="Selecione..."
-    />
-  )}
-/>
-{errors.orgao && (
-  <p className="text-xs text-rose-500">{errors.orgao.message}</p>
-)}
-
+              <Controller
+                name="orgao"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    options={orgaoOptions}
+                    value={orgaoOptions.find((opt) => opt.value === field.value) ?? null}
+                    onChange={(opt) => field.onChange(opt?.value ?? '')}
+                    isClearable={false}
+                    placeholder="Selecione..."
+                  />
+                )}
+              />
+              {errors.orgao && <p className="text-xs text-rose-500">{errors.orgao.message}</p>}
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Data de pagamento</label>
@@ -260,33 +219,29 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 )}
               />
             </div>
-
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">Valor principal</label>
               <Controller
-  name="principal"
-  control={control}
-  render={({ field }) => (
-    <CurrencyInput
-      value={field.value ?? ''}          // guardamos string
-      onValueChange={(val) => field.onChange(val ?? '')}
-      // API da v3:
-      prefix="R$ "
-      groupSeparator="."
-      decimalSeparator=","
-      allowDecimals
-      decimalsLimit={2}
-      allowNegative={false}
-      allowEmpty                          // deixa vazio ao invés de forçar 0,00
-      placeholder="R$ 0,00"
-      className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-    />
-  )}
-/>
-
+                name="principal"
+                control={control}
+                render={({ field }) => (
+                  <CurrencyInput
+                    value={field.value ?? ''}
+                    onValueChange={(val) => field.onChange(val ?? '')}
+                    prefix="R$ "
+                    groupSeparator="."
+                    decimalSeparator=","
+                    allowDecimals
+                    decimalsLimit={2}
+                    allowNegative={false}
+                    allowEmpty
+                    placeholder="R$ 0,00"
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  />
+                )}
+              />
               {errors.principal && <p className="text-xs text-rose-500">{errors.principal.message}</p>}
             </div>
-
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-500">% de juros</label>
               <Controller
@@ -303,11 +258,8 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                   />
                 )}
               />
-              {errors.interestPercent && (
-                <p className="text-xs text-rose-500">{errors.interestPercent.message}</p>
-              )}
+              {errors.interestPercent && <p className="text-xs text-rose-500">{errors.interestPercent.message}</p>}
             </div>
-
             <div className="space-y-2 lg:col-span-2">
               <label className="text-xs font-semibold text-slate-500">Parceiros envolvidos</label>
               <Controller
@@ -315,13 +267,10 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
                 control={control}
                 render={({ field }) => (
                   <Select
-                    {...field}
                     isMulti
                     options={partners.map((partner) => ({ value: partner.id, label: partner.name }))}
-                    value={partners
-                      .filter((partner) => field.value?.includes(partner.id))
-                      .map((partner) => ({ value: partner.id, label: partner.name }))}
-                    onChange={(selected) => field.onChange(selected.map((option) => option.value))}
+                    value={partners.filter((p) => field.value?.includes(p.id)).map((p) => ({ value: p.id, label: p.name }))}
+                    onChange={(selected) => field.onChange(selected.map((o) => o.value))}
                   />
                 )}
               />
@@ -329,14 +278,8 @@ const LoanFormContent = ({ partners, onSubmit, onOpenChange }) => {
           </section>
 
           <div className="flex justify-end gap-3">
-            <Dialog.Close className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
-              Cancelar
-            </Dialog.Close>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:bg-slate-300"
-            >
+            <Dialog.Close className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</Dialog.Close>
+            <button type="submit" disabled={isSubmitting} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:bg-slate-300">
               {isSubmitting ? 'Cadastrando...' : 'Cadastrar empréstimo'}
             </button>
           </div>
@@ -358,8 +301,8 @@ const OccurrenceDrawer = ({ loan, open, onOpenChange, onCreated }) => {
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {open && (
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 bg-slate-900/60" />
-          <Dialog.Content className="fixed right-0 top-0 h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl">
+          <Dialog.Overlay className="fixed inset-0 z-[90] bg-slate-900/60" />
+          <Dialog.Content className="fixed right-0 top-0 z-[100] h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl">
             <Dialog.Title className="flex items-center justify-between text-lg font-semibold text-slate-800">
               Ocorrências
               <Dialog.Close className="text-sm font-medium text-primary">Fechar</Dialog.Close>
@@ -369,9 +312,7 @@ const OccurrenceDrawer = ({ loan, open, onOpenChange, onCreated }) => {
                 loan.occurrences.map((occurrence) => (
                   <div key={occurrence.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <p className="text-sm text-slate-700">{occurrence.note}</p>
-                    <span className="mt-2 block text-xs text-slate-400">
-                      {fmtDate(occurrence.createdAt)} · {occurrence.user?.name}
-                    </span>
+                    <span className="mt-2 block text-xs text-slate-400">{fmtDate(occurrence.createdAt)} · {occurrence.user?.name}</span>
                   </div>
                 ))
               ) : (
@@ -379,15 +320,8 @@ const OccurrenceDrawer = ({ loan, open, onOpenChange, onCreated }) => {
               )}
             </div>
             <form className="mt-6 space-y-3" onSubmit={handleSubmit(onSubmit)}>
-              <textarea
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                rows={4}
-                placeholder="Escreva uma nova ocorrência"
-                {...register('note', { required: true })}
-              />
-              <button className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">
-                Registrar ocorrência
-              </button>
+              <textarea className="w-full rounded-xl border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" rows={4} placeholder="Escreva uma nova ocorrência" {...register('note', { required: true })} />
+              <button className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark">Registrar ocorrência</button>
             </form>
           </Dialog.Content>
         </Dialog.Portal>
@@ -505,6 +439,8 @@ export default function LoansPage() {
 
   const pageCount = useMemo(() => Math.ceil(pagination.total / pagination.pageSize), [pagination]);
 
+  const actionBtn = 'flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-xs font-medium transition';
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -516,9 +452,7 @@ export default function LoansPage() {
           <Dialog.Trigger className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-dark">
             <Plus className="h-4 w-4" /> Novo empréstimo
           </Dialog.Trigger>
-          {modalOpen && (
-            <LoanFormContent partners={partners} onSubmit={handleCreateLoan} onOpenChange={setModalOpen} />
-          )}
+          {modalOpen && <LoanFormContent partners={partners} onSubmit={handleCreateLoan} onOpenChange={setModalOpen} />}
         </Dialog.Root>
       </div>
 
@@ -596,21 +530,17 @@ export default function LoansPage() {
               <th className="px-4 py-3">Atraso</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Parceiros</th>
-              <th className="px-4 py-3 text-right">Ações</th>
+              <th className="px-4 py-3 w-[220px]">Ações</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">
-                  Carregando empréstimos...
-                </td>
+                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">Carregando empréstimos...</td>
               </tr>
             ) : loans.length === 0 ? (
               <tr>
-                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">
-                  Nenhum empréstimo encontrado.
-                </td>
+                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">Nenhum empréstimo encontrado.</td>
               </tr>
             ) : (
               loans.map((loan, index) => {
@@ -630,9 +560,7 @@ export default function LoansPage() {
                     <td className="px-4 py-3 text-xs text-slate-500">{fmtDate(loan.paymentDate)}</td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(loan.principal)}</td>
                     <td className="px-4 py-3 text-right text-slate-600">{loan.interestPercent}%</td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-700">
-                      {fmtCurrency(loan.totalWithInterest)}
-                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(loan.totalWithInterest)}</td>
                     <td className="px-4 py-3">
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${overdue.color}`}>{overdue.label}</span>
                     </td>
@@ -643,50 +571,36 @@ export default function LoansPage() {
                         onChange={(event) => handleStatusChange(loan, event.target.value)}
                       >
                         {statusOptions.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
+                          <option key={option.value} value={option.value}>{option.label}</option>
                         ))}
                       </select>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-500">{loan.partnerNames.join(', ') || 'Somente CEO'}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <button
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-                          onClick={() => handleDownload(loan, 'contract')}
-                        >
-                          <Download className="mr-1 inline h-4 w-4" /> Contrato
+                    <td className="px-4 py-3 w-[220px]">
+                      <div className="grid grid-cols-1 gap-2">
+                        <button className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`} onClick={() => handleDownload(loan, 'contract')}>
+                          <Download className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Contrato</span>
                         </button>
-                        <button
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-                          onClick={() => handleDownload(loan, 'debt')}
-                        >
-                          <Download className="mr-1 inline h-4 w-4" /> Dívida
+                        <button className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`} onClick={() => handleDownload(loan, 'debt')}>
+                          <Download className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Dívida</span>
                         </button>
-                        <button
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-                          onClick={() => handleDownload(loan, 'confissao-divida')}
-                        >
-                          <Download className="mr-1 inline h-4 w-4" /> Confissão
+                        <button className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`} onClick={() => handleDownload(loan, 'confissao-divida')}>
+                          <Download className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Confissão</span>
                         </button>
-                        <button
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-                          onClick={() => handleDownload(loan, 'nota-promissoria')}
-                        >
-                          <Download className="mr-1 inline h-4 w-4" /> Promissória
+                        <button className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`} onClick={() => handleDownload(loan, 'nota-promissoria')}>
+                          <Download className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Promissória</span>
                         </button>
-                        <button
-                          className="rounded-lg border border-emerald-200 px-2 py-1 text-xs text-emerald-600 hover:bg-emerald-50"
-                          onClick={() => handleWhatsapp(loan)}
-                        >
-                          <MessageCircle className="mr-1 inline h-4 w-4" /> WhatsApp
+                        <button className={`${actionBtn} border-emerald-200 text-emerald-600 hover:bg-emerald-50`} onClick={() => handleWhatsapp(loan)}>
+                          <MessageCircle className="h-4 w-4 shrink-0" />
+                          <span className="truncate">WhatsApp</span>
                         </button>
-                        <button
-                          className="rounded-lg border border-primary px-2 py-1 text-xs text-primary hover:bg-primary/10"
-                          onClick={() => handleOpenOccurrences(loan)}
-                        >
-                          <StickyNote className="mr-1 inline h-4 w-4" /> Ocorrências
+                        <button className={`${actionBtn} border-primary text-primary hover:bg-primary/10`} onClick={() => handleOpenOccurrences(loan)}>
+                          <StickyNote className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Ocorrências</span>
                         </button>
                       </div>
                     </td>
@@ -700,24 +614,10 @@ export default function LoansPage() {
 
       {pageCount > 1 && (
         <div className="flex items-center justify-end gap-3 text-sm text-slate-600">
-          <span>
-            Página {pagination.page} de {pageCount}
-          </span>
+          <span>Pagina {pagination.page} de {pageCount}</span>
           <div className="flex items-center gap-2">
-            <button
-              className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-50"
-              disabled={pagination.page === 1}
-              onClick={() => loadLoans(pagination.page - 1)}
-            >
-              Anterior
-            </button>
-            <button
-              className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-50"
-              disabled={pagination.page === pageCount}
-              onClick={() => loadLoans(pagination.page + 1)}
-            >
-              Próxima
-            </button>
+            <button className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-50" disabled={pagination.page === 1} onClick={() => loadLoans(pagination.page - 1)}>Anterior</button>
+            <button className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-50" disabled={pagination.page === pageCount} onClick={() => loadLoans(pagination.page + 1)}>Próxima</button>
           </div>
         </div>
       )}
