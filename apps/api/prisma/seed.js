@@ -5,16 +5,40 @@ import { hashPassword } from '../src/lib/password.js';
 async function main() {
   const passwordHash = await hashPassword('Senha2020@@');
 
-  await prisma.user.upsert({
-    where: { email: 'rick.brandao@icloud.com' },
-    update: {},
-    create: {
+  const ceos = [
+    {
       name: 'Sr. Money',
       email: 'rick.brandao@icloud.com',
-      passwordHash,
-      role: 'CEO'
+      role: 'CEO',
+      loginEnabled: true
+    },
+    {
+      name: 'Igor',
+      email: 'igor@amigao.bank',
+      role: 'CEO',
+      loginEnabled: false
+    },
+    {
+      name: 'Alemao',
+      email: 'admin.filho@gmail.com',
+      role: 'CEO',
+      loginEnabled: true
     }
-  });
+  ];
+
+  for (const ceo of ceos) {
+    await prisma.user.upsert({
+      where: { email: ceo.email },
+      update: { name: ceo.name, role: ceo.role, loginEnabled: ceo.loginEnabled },
+      create: {
+        name: ceo.name,
+        email: ceo.email,
+        passwordHash,
+        role: ceo.role,
+        loginEnabled: ceo.loginEnabled
+      }
+    });
+  }
 
   const partners = [
     { name: 'Vitor', active: true },
