@@ -6,6 +6,7 @@ export const me = async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      loginEnabled: user.loginEnabled,
       createdAt: user.createdAt
     },
     error: null
