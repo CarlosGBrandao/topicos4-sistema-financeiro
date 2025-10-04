@@ -6,10 +6,25 @@ import { AuthProvider } from './stores/auth.jsx';
 import { initApiClient } from './services/api';
 import './styles/tailwind.css';
 
-const baseURL =
-  (import.meta.env && import.meta.env.VITE_API_URL) ||
-  document.documentElement.dataset.apiBaseUrl ||
-  `${window.location.origin.replace(/\/$/, '')}/api`;
+const resolveApiBaseUrl = () => {
+  if (import.meta.env?.VITE_API_URL) {
+    return import.meta.env.VITE_API_URL;
+  }
+
+  if (document.documentElement.dataset.apiBaseUrl) {
+    return document.documentElement.dataset.apiBaseUrl;
+  }
+
+  const { hostname } = window.location;
+
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return 'http://localhost:4000';
+  }
+
+  return `${window.location.origin.replace(/\/$/, '')}/api`;
+};
+
+const baseURL = resolveApiBaseUrl();
 
 initApiClient(baseURL);
 
