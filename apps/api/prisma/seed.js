@@ -3,37 +3,39 @@ import prisma from '../src/lib/prisma.js';
 import { hashPassword } from '../src/lib/password.js';
 
 async function main() {
-  const passwordHash = await hashPassword('Senha2020@@');
+  const rickPassword = await hashPassword('Senha2020@@');
+  const igorPassword = await hashPassword('Senha2020@@');
 
   const ceos = [
     {
-      name: 'Sr. Money',
+      name: 'Mago',
       email: 'rick.brandao@icloud.com',
       role: 'CEO',
-      loginEnabled: true
+      loginEnabled: true,
+      passwordHash: rickPassword
     },
     {
       name: 'Igor',
-      email: 'igor@amigao.bank',
+      email: 'igor@amigao.local',
       role: 'CEO',
-      loginEnabled: false
-    },
-    {
-      name: 'Alemao',
-      email: 'admin.filho@gmail.com',
-      role: 'CEO',
-      loginEnabled: true
+      loginEnabled: false,
+      passwordHash: igorPassword
     }
   ];
 
   for (const ceo of ceos) {
     await prisma.user.upsert({
       where: { email: ceo.email },
-      update: { name: ceo.name, role: ceo.role, loginEnabled: ceo.loginEnabled },
+      update: {
+        name: ceo.name,
+        role: ceo.role,
+        loginEnabled: ceo.loginEnabled,
+        passwordHash: ceo.passwordHash
+      },
       create: {
         name: ceo.name,
         email: ceo.email,
-        passwordHash,
+        passwordHash: ceo.passwordHash,
         role: ceo.role,
         loginEnabled: ceo.loginEnabled
       }
@@ -46,12 +48,11 @@ async function main() {
   ];
 
   for (const partner of partners) {
-    const existing = await prisma.partner.findFirst({ where: { name: partner.name } });
-    if (existing) {
-      await prisma.partner.update({ where: { id: existing.id }, data: { active: partner.active } });
-    } else {
-      await prisma.partner.create({ data: partner });
-    }
+    await prisma.partner.upsert({
+      where: { name: partner.name },
+      update: { active: partner.active },
+      create: partner
+    });
   }
 
   console.log('Seed executada com sucesso!');

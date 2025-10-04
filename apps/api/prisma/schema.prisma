@@ -17,6 +17,7 @@ model User {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
   occurrences  Occurrence[]
+  responsibleLoans Loan[]   @relation("LoanResponsible")
 }
 
 model Partner {
@@ -26,6 +27,8 @@ model Partner {
   loans     LoanPartner[]
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
+
+  @@unique([name])
 }
 
 model Client {
@@ -49,24 +52,35 @@ model Client {
 }
 
 model Loan {
-  id                  String     @id @default(cuid())
+  id                  String        @id @default(cuid())
   clientId            String
-  client              Client     @relation(fields: [clientId], references: [id])
+  client              Client        @relation(fields: [clientId], references: [id])
   orgao               String
-  createdAt           DateTime   @default(now())
+  createdAt           DateTime      @default(now())
   paymentDate         DateTime
   principal           Decimal
   interestPercent     Decimal
   status              String
   totalWithInterest   Decimal
+  interestAmount      Decimal       @default(0)
+  ceoShareType        String        @default("PERCENT")
+  ceoShareValue       Decimal       @default(0)
+  ceoSharePercent     Decimal       @default(0)
+  ceoShareAmount      Decimal       @default(0)
   overdue             Boolean
   creditorDisplayName String?
+  observations        String?
+  responsibleReceiverId String?
+  responsible         User?         @relation("LoanResponsible", fields: [responsibleReceiverId], references: [id])
+  canceled            Boolean       @default(false)
+  canceledAt          DateTime?
   loanPartners        LoanPartner[]
   occurrences         Occurrence[]
-  updatedAt           DateTime   @updatedAt
+  updatedAt           DateTime      @updatedAt
 
   @@index([status])
   @@index([paymentDate])
+  @@index([canceled])
 }
 
 model LoanPartner {

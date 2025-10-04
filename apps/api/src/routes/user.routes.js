@@ -1,20 +1,10 @@
 import { Router } from 'express';
 import { authMiddleware } from '../middlewares/auth.js';
+import { listCeos, me } from '../controllers/user.controller.js';
 
 const router = Router();
 
-router.get('/', authMiddleware, (req, res) => {
-  const u = req.user;
-  res.json({
-    data: {
-      id: u.sub,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      loginEnabled: u.loginEnabled ?? true
-    },
-    error: null
-  });
-});
+router.get('/', authMiddleware, me);
+router.get('/ceos', authMiddleware, listCeos);
 
 export default router;
