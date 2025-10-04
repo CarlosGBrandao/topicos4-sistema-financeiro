@@ -51,5 +51,8 @@
   },
   "overrides": {
     "react-currency-input-field": "3.6.11"
+  },
+  "dependencies": {
+    "typescript": "^5.9.3"
   }
 }
