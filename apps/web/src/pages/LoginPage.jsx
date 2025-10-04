@@ -23,9 +23,7 @@ export default function LoginPage() {
     formState: { errors, isSubmitting }
   } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
 
-  if (isAuthenticated) {
-    return <Navigate to={from} replace />;
-  }
+  if (isAuthenticated) return <Navigate to={from} replace />;
 
   const onSubmit = async (values) => {
     try {
