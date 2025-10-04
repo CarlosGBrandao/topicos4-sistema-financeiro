@@ -8,6 +8,8 @@ import { ptBR } from 'date-fns/locale';
 import CurrencyInput from 'react-currency-input-field';
 import { createRoot } from 'react-dom/client';
 import { Ban, Download, MessageCircle, Pencil, Plus, RefreshCcw, StickyNote } from 'lucide-react';
+import Swal from 'sweetalert2';
+import withReactContent from 'sweetalert2-react-content';
 import {
   fetchLoans,
   createLoan as createLoanRequest,
@@ -27,25 +29,18 @@ import 'react-datepicker/dist/react-datepicker.css';
 
 registerLocale('ptBR', ptBR);
 
-const ensureSwal = () => {
-  const { Swal } = window;
-  if (!Swal) {
-    throw new Error('SweetAlert2 não está disponível. Verifique se o script foi carregado.');
-  }
-  return Swal;
-};
+const ReactSwal = withReactContent(Swal);
 
 const openReactModal = (render, options = {}) => {
-  const SwalInstance = ensureSwal();
   let root;
-  SwalInstance.fire({
+  ReactSwal.fire({
     ...options,
     html: '<div class="swal-react-root"></div>',
     didOpen: () => {
-      const container = SwalInstance.getHtmlContainer()?.querySelector('.swal-react-root');
+      const container = ReactSwal.getHtmlContainer()?.querySelector('.swal-react-root');
       if (container) {
         root = createRoot(container);
-        root.render(render(() => SwalInstance.close()));
+        root.render(render(() => ReactSwal.close()));
       }
       options.didOpen?.();
     },
@@ -87,31 +82,45 @@ const parseBRNumber = (v) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-const loanFormSchema = z.object({
-  client: z.object({
-    fullName: z.string().min(3, 'Nome obrigatório'),
-    cpf: z.string().min(11, 'CPF obrigatório'),
-    rg: z.string().min(3, 'RG obrigatório'),
-    primaryPhone: z.string().min(10, 'Telefone obrigatório'),
-    secondaryPhone: z.string().optional(),
-    residentialAddress: z.string().min(3, 'Endereço residencial obrigatório'),
-    workAddress: z.string().min(3, 'Endereço profissional obrigatório'),
-    familyContactName: z.string().optional(),
-    familyContactPhone: z.string().optional(),
-    origin: z.string()
-  }),
-  orgao: z.string().min(1, 'Órgão obrigatório'),
-  paymentDate: z.date({ required_error: 'Data de pagamento obrigatória' }),
-  principal: z
-    .preprocess((v) => parseBRNumber(v), z.number().positive('Valor deve ser maior que zero')),
-  interestPercent: z
-    .preprocess((v) => parseBRNumber(v), z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')),
-  ceoPercentage: z
-    .preprocess((v) => parseBRNumber(v), z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')),
-  partnerIds: z.array(z.string()).optional(),
-  observations: z.string().max(2000, 'Máximo de 2000 caracteres').optional(),
-  responsibleId: z.string().min(1, 'Responsável obrigatório')
-});
+const loanFormSchema = z
+  .object({
+    client: z.object({
+      fullName: z.string().min(3, 'Nome obrigatório'),
+      cpf: z.string().min(11, 'CPF obrigatório'),
+      rg: z.string().min(3, 'RG obrigatório'),
+      primaryPhone: z.string().min(10, 'Telefone obrigatório'),
+      secondaryPhone: z.string().optional(),
+      residentialAddress: z.string().min(3, 'Endereço residencial obrigatório'),
+      workAddress: z.string().min(3, 'Endereço profissional obrigatório'),
+      familyContactName: z.string().optional(),
+      familyContactPhone: z.string().optional(),
+      origin: z.string()
+    }),
+    orgao: z.string().min(1, 'Órgão obrigatório'),
+    paymentDate: z.date({ required_error: 'Data de pagamento obrigatória' }),
+    principal: z.preprocess((v) => parseBRNumber(v), z.number().positive('Valor deve ser maior que zero')),
+    interestPercent: z.preprocess(
+      (v) => parseBRNumber(v),
+      z.number().min(0, 'Mínimo 0').max(100, 'Máximo 100')
+    ),
+    ceoShareType: z.enum(['PERCENT', 'AMOUNT']),
+    ceoShareValue: z.preprocess(
+      (v) => parseBRNumber(v),
+      z.number().min(0, 'Valor deve ser maior ou igual a zero')
+    ),
+    partnerIds: z.array(z.string()).optional(),
+    observations: z.string().max(2000, 'Máximo de 2000 caracteres').optional(),
+    responsibleReceiverId: z.string().min(1, 'Responsável obrigatório')
+  })
+  .superRefine((data, ctx) => {
+    if (data.ceoShareType === 'PERCENT' && data.ceoShareValue > 100) {
+      ctx.addIssue({
+        path: ['ceoShareValue'],
+        code: z.ZodIssueCode.custom,
+        message: 'Percentual deve ser no máximo 100%'
+      });
+    }
+  });
 
 const phoneMask = (value) => {
   if (!value) return '';
@@ -121,13 +130,21 @@ const phoneMask = (value) => {
 };
 
 const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
+  const { addToast } = useToast();
+  const labelClass = 'text-xs font-semibold text-slate-600';
+  const inputClass =
+    'w-full rounded-xl ring-1 ring-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none';
+  const textareaClass =
+    'w-full rounded-xl ring-1 ring-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none';
   const {
     control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     watch,
-    setValue
+    setValue,
+    setError,
+    clearErrors
   } = useForm({
     resolver: zodResolver(loanFormSchema),
     defaultValues: {
@@ -147,10 +164,14 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
       paymentDate: initialData?.paymentDate ? new Date(initialData.paymentDate) : new Date(),
       principal: initialData?.principal ?? '',
       interestPercent: initialData?.interestPercent ?? '',
-      ceoPercentage: initialData?.ceoPercentage ?? 0,
+      ceoShareType: initialData?.ceoShare?.type ?? 'PERCENT',
+      ceoShareValue:
+        initialData?.ceoShare?.type === 'AMOUNT'
+          ? initialData?.ceoShare?.amount ?? 0
+          : initialData?.ceoShare?.percent ?? 0,
       partnerIds: initialData?.partners?.map((partner) => partner.id) ?? [],
       observations: initialData?.observations ?? '',
-      responsibleId: initialData?.responsible?.id ?? ''
+      responsibleReceiverId: initialData?.responsible?.id ?? ''
     }
   });
 
@@ -158,21 +179,38 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
   const partnerIds = watch('partnerIds') ?? [];
   const principal = parseBRNumber(watch('principal'));
   const interestPercent = parseBRNumber(watch('interestPercent'));
-  const ceoPercentage = parseBRNumber(watch('ceoPercentage'));
-  const calculatedInterest = Number.isFinite(principal) && Number.isFinite(interestPercent)
-    ? principal * (interestPercent / 100)
-    : null;
-  const ceoShare =
-    calculatedInterest !== null && Number.isFinite(ceoPercentage)
-      ? (calculatedInterest * (ceoPercentage / 100)) / 2
-      : null;
-  const responsibleId = watch('responsibleId');
+  const ceoShareType = watch('ceoShareType');
+  const ceoShareValueRaw = parseBRNumber(watch('ceoShareValue'));
+  const responsibleReceiverId = watch('responsibleReceiverId');
+
+  const ceoCount = ceos?.length || 0;
+  const calculatedInterest =
+    Number.isFinite(principal) && Number.isFinite(interestPercent)
+      ? principal * (interestPercent / 100)
+      : 0;
+  const ceoValue = Number.isFinite(ceoShareValueRaw) ? ceoShareValueRaw : 0;
+  const normalizedPercent = ceoShareType === 'PERCENT' ? Math.min(Math.max(ceoValue, 0), 100) : 0;
+  const ceoShareAmount =
+    ceoShareType === 'AMOUNT'
+      ? Math.min(Math.max(ceoValue, 0), calculatedInterest)
+      : (calculatedInterest * normalizedPercent) / 100;
+  const ceoShareEach = ceoCount > 0 ? ceoShareAmount / ceoCount : 0;
+  const partnerShareTotal = Math.max(calculatedInterest - ceoShareAmount, 0);
+  const partnerShareEach = partnerIds.length > 0 ? partnerShareTotal / partnerIds.length : partnerShareTotal;
 
   useEffect(() => {
-    if (!responsibleId && ceos?.length) {
-      setValue('responsibleId', ceos[0].id);
+    if (!responsibleReceiverId && ceos?.length) {
+      setValue('responsibleReceiverId', ceos[0].id);
     }
-  }, [ceos, responsibleId, setValue]);
+  }, [ceos, responsibleReceiverId, setValue]);
+
+  useEffect(() => {
+    if (isSubmitting) {
+      Swal.showLoading();
+    } else {
+      Swal.hideLoading();
+    }
+  }, [isSubmitting]);
 
   const submit = async (values) => {
     const payload = {
@@ -180,8 +218,21 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
       partnerIds: values.partnerIds || [],
       principal: parseBRNumber(values.principal),
       interestPercent: parseBRNumber(values.interestPercent),
-      ceoPercentage: parseBRNumber(values.ceoPercentage)
+      ceoShareValue: parseBRNumber(values.ceoShareValue)
     };
+
+    const interestEstimate = payload.principal * (payload.interestPercent / 100);
+    if (values.ceoShareType === 'AMOUNT' && payload.ceoShareValue > interestEstimate) {
+      setError('ceoShareValue', {
+        type: 'manual',
+        message: 'Valor dos CEOs não pode exceder o lucro em juros.'
+      });
+      addToast({ type: 'error', message: 'Valor para CEOs não pode ser maior que os juros calculados.' });
+      return;
+    }
+
+    clearErrors('ceoShareValue');
+
     try {
       await onSubmit(payload);
       onClose();
@@ -192,7 +243,7 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
 
   return (
     <form className="max-h-[80vh] overflow-y-auto rounded-2xl bg-white p-6" onSubmit={handleSubmit(submit)}>
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-slate-800">
             {initialData ? 'Editar empréstimo' : 'Novo empréstimo'}
@@ -203,264 +254,336 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
         </div>
         <button
           type="button"
-          className="rounded-lg border border-slate-200 px-3 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100"
+          className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
           onClick={onClose}
         >
           Fechar
         </button>
       </div>
 
-      <section className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 lg:grid-cols-2">
-        <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Dados do cliente</h3>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Nome completo</label>
-          <input className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30" {...register('client.fullName')} />
-          {errors.client?.fullName && <p className="text-xs text-rose-500">{errors.client.fullName.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">CPF</label>
-          <input
-            className="w-full rounded-lg border border-slate-200 px-3 py-2"
-            value={client.cpf}
-            onChange={(event) => setValue('client.cpf', event.target.value.replace(/\D/g, ''))}
-          />
-          {errors.client?.cpf && <p className="text-xs text-rose-500">{errors.client.cpf.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">RG</label>
-          <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.rg')} />
-          {errors.client?.rg && <p className="text-xs text-rose-500">{errors.client.rg.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Telefone principal</label>
-          <input
-            className="w-full rounded-lg border border-slate-200 px-3 py-2"
-            value={phoneMask(client.primaryPhone)}
-            onChange={(event) => setValue('client.primaryPhone', event.target.value.replace(/\D/g, ''))}
-          />
-          {errors.client?.primaryPhone && <p className="text-xs text-rose-500">{errors.client.primaryPhone.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Telefone secundário</label>
-          <input
-            className="w-full rounded-lg border border-slate-200 px-3 py-2"
-            value={phoneMask(client.secondaryPhone || '')}
-            onChange={(event) => setValue('client.secondaryPhone', event.target.value.replace(/\D/g, ''))}
-          />
-        </div>
-        <div className="space-y-2 lg:col-span-2">
-          <label className="text-xs font-semibold text-slate-500">Endereço residencial</label>
-          <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.residentialAddress')} />
-          {errors.client?.residentialAddress && (
-            <p className="text-xs text-rose-500">{errors.client.residentialAddress.message}</p>
-          )}
-        </div>
-        <div className="space-y-2 lg:col-span-2">
-          <label className="text-xs font-semibold text-slate-500">Endereço profissional</label>
-          <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.workAddress')} />
-          {errors.client?.workAddress && <p className="text-xs text-rose-500">{errors.client.workAddress.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Contato familiar</label>
-          <input className="w-full rounded-lg border border-slate-200 px-3 py-2" {...register('client.familyContactName')} />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Telefone familiar</label>
-          <input
-            className="w-full rounded-lg border border-slate-200 px-3 py-2"
-            value={phoneMask(client.familyContactPhone || '')}
-            onChange={(event) => setValue('client.familyContactPhone', event.target.value.replace(/\D/g, ''))}
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Origem do cliente</label>
-          <Controller
-            name="client.origin"
-            control={control}
-            render={({ field }) => (
-              <Select
-                options={originOptions}
-                value={originOptions.find((o) => o.value === field.value) ?? null}
-                onChange={(selected) => field.onChange(selected?.value ?? '')}
-                placeholder="Selecione..."
-              />
+      <section className="mt-6 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Dados do cliente</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className={labelClass}>Nome completo</label>
+            <input className={inputClass} {...register('client.fullName')} aria-label="Nome completo do cliente" />
+            {errors.client?.fullName && <p className="text-xs text-rose-500">{errors.client.fullName.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>CPF</label>
+            <input
+              className={inputClass}
+              value={client.cpf}
+              onChange={(event) => setValue('client.cpf', event.target.value.replace(/\D/g, ''))}
+              aria-label="CPF do cliente"
+            />
+            {errors.client?.cpf && <p className="text-xs text-rose-500">{errors.client.cpf.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>RG</label>
+            <input className={inputClass} {...register('client.rg')} aria-label="RG do cliente" />
+            {errors.client?.rg && <p className="text-xs text-rose-500">{errors.client.rg.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Telefone principal</label>
+            <input
+              className={inputClass}
+              value={phoneMask(client.primaryPhone)}
+              onChange={(event) => setValue('client.primaryPhone', event.target.value.replace(/\D/g, ''))}
+              aria-label="Telefone principal"
+            />
+            {errors.client?.primaryPhone && <p className="text-xs text-rose-500">{errors.client.primaryPhone.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Telefone secundário</label>
+            <input
+              className={inputClass}
+              value={phoneMask(client.secondaryPhone || '')}
+              onChange={(event) => setValue('client.secondaryPhone', event.target.value.replace(/\D/g, ''))}
+              aria-label="Telefone secundário"
+            />
+          </div>
+          <div className="space-y-1.5 md:col-span-2 xl:col-span-3">
+            <label className={labelClass}>Endereço residencial</label>
+            <input className={inputClass} {...register('client.residentialAddress')} aria-label="Endereço residencial" />
+            {errors.client?.residentialAddress && (
+              <p className="text-xs text-rose-500">{errors.client.residentialAddress.message}</p>
             )}
-          />
+          </div>
+          <div className="space-y-1.5 md:col-span-2 xl:col-span-3">
+            <label className={labelClass}>Endereço profissional</label>
+            <input className={inputClass} {...register('client.workAddress')} aria-label="Endereço profissional" />
+            {errors.client?.workAddress && <p className="text-xs text-rose-500">{errors.client.workAddress.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Contato familiar</label>
+            <input className={inputClass} {...register('client.familyContactName')} aria-label="Contato familiar" />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Telefone familiar</label>
+            <input
+              className={inputClass}
+              value={phoneMask(client.familyContactPhone || '')}
+              onChange={(event) => setValue('client.familyContactPhone', event.target.value.replace(/\D/g, ''))}
+              aria-label="Telefone do contato familiar"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Origem do cliente</label>
+            <Controller
+              name="client.origin"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  options={originOptions}
+                  value={originOptions.find((o) => o.value === field.value) ?? null}
+                  onChange={(selected) => field.onChange(selected?.value ?? '')}
+                  placeholder="Selecione..."
+                  aria-label="Origem do cliente"
+                />
+              )}
+            />
+          </div>
         </div>
       </section>
 
-      <section className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-2">
-        <h3 className="lg:col-span-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Informações do empréstimo</h3>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Órgão vinculado</label>
-          <Controller
-            name="orgao"
-            control={control}
-            render={({ field }) => (
-              <Select
-                options={orgaoOptions}
-                value={orgaoOptions.find((opt) => opt.value === field.value) ?? null}
-                onChange={(opt) => field.onChange(opt?.value ?? '')}
-                placeholder="Selecione..."
-              />
-            )}
-          />
-          {errors.orgao && <p className="text-xs text-rose-500">{errors.orgao.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Data de pagamento</label>
-          <Controller
-            name="paymentDate"
-            control={control}
-            render={({ field }) => (
-              <DatePicker
-                selected={field.value}
-                onChange={(date) => field.onChange(date)}
-                locale="ptBR"
-                dateFormat="dd/MM/yyyy"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            )}
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Valor principal</label>
-          <Controller
-            name="principal"
-            control={control}
-            render={({ field }) => (
-              <CurrencyInput
-                value={field.value ?? ''}
-                onValueChange={(val) => field.onChange(val ?? '')}
-                prefix="R$ "
-                groupSeparator="."
-                decimalSeparator="," 
-                allowDecimals
-                decimalsLimit={2}
-                allowNegative={false}
-                allowEmpty
-                placeholder="R$ 0,00"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            )}
-          />
-          {errors.principal && <p className="text-xs text-rose-500">{errors.principal.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">% de juros</label>
-          <Controller
-            name="interestPercent"
-            control={control}
-            render={({ field }) => (
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={field.value ?? ''}
-                onChange={(e) => field.onChange(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            )}
-          />
-          {errors.interestPercent && <p className="text-xs text-rose-500">{errors.interestPercent.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">% dos CEOs</label>
-          <Controller
-            name="ceoPercentage"
-            control={control}
-            render={({ field }) => (
-              <input
-                type="text"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={field.value ?? ''}
-                onChange={(e) => field.onChange(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-            )}
-          />
-          {errors.ceoPercentage && <p className="text-xs text-rose-500">{errors.ceoPercentage.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs font-semibold text-slate-500">Responsável pelo recebimento</label>
-          <Controller
-            name="responsibleId"
-            control={control}
-            render={({ field }) => (
-              <select
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                value={field.value}
-                onChange={(event) => field.onChange(event.target.value)}
-              >
-                <option value="" disabled>
-                  Selecione o responsável
-                </option>
-                {ceos.map((ceo) => (
-                  <option key={ceo.id} value={ceo.id}>
-                    {ceo.name}
+      <section className="mt-6 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Dados do empréstimo</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-1.5">
+            <label className={labelClass}>Órgão vinculado</label>
+            <Controller
+              name="orgao"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  options={orgaoOptions}
+                  value={orgaoOptions.find((opt) => opt.value === field.value) ?? null}
+                  onChange={(opt) => field.onChange(opt?.value ?? '')}
+                  placeholder="Selecione..."
+                  aria-label="Órgão vinculado"
+                />
+              )}
+            />
+            {errors.orgao && <p className="text-xs text-rose-500">{errors.orgao.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Data de pagamento</label>
+            <Controller
+              name="paymentDate"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  selected={field.value}
+                  onChange={(date) => field.onChange(date)}
+                  locale="ptBR"
+                  dateFormat="dd/MM/yyyy"
+                  className={inputClass}
+                  placeholderText="Selecione a data"
+                />
+              )}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Valor principal</label>
+            <Controller
+              name="principal"
+              control={control}
+              render={({ field }) => (
+                <CurrencyInput
+                  value={field.value ?? ''}
+                  onValueChange={(val) => field.onChange(val ?? '')}
+                  prefix="R$ "
+                  groupSeparator="."
+                  decimalSeparator="," 
+                  allowDecimals
+                  decimalsLimit={2}
+                  allowNegative={false}
+                  allowEmpty
+                  placeholder="R$ 0,00"
+                  className={inputClass}
+                />
+              )}
+            />
+            {errors.principal && <p className="text-xs text-rose-500">{errors.principal.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Taxa de juros (%)</label>
+            <Controller
+              name="interestPercent"
+              control={control}
+              render={({ field }) => (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  className={inputClass}
+                  value={field.value ?? ''}
+                  onChange={(event) => field.onChange(event.target.value)}
+                  aria-label="Percentual de juros"
+                />
+              )}
+            />
+            {errors.interestPercent && <p className="text-xs text-rose-500">{errors.interestPercent.message}</p>}
+          </div>
+          <div className="space-y-1.5">
+            <label className={labelClass}>Responsável pelo recebimento</label>
+            <Controller
+              name="responsibleReceiverId"
+              control={control}
+              render={({ field }) => (
+                <select
+                  className={`${inputClass} pr-8`}
+                  value={field.value}
+                  onChange={(event) => field.onChange(event.target.value)}
+                  aria-label="Responsável pelo recebimento"
+                >
+                  <option value="" disabled>
+                    Selecione o responsável
                   </option>
-                ))}
-              </select>
+                  {ceos.map((ceo) => (
+                    <option key={ceo.id} value={ceo.id}>
+                      {ceo.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+            {errors.responsibleReceiverId && (
+              <p className="text-xs text-rose-500">{errors.responsibleReceiverId.message}</p>
             )}
-          />
-          {errors.responsibleId && <p className="text-xs text-rose-500">{errors.responsibleId.message}</p>}
+          </div>
+          <div className="space-y-1.5 md:col-span-2 xl:col-span-3">
+            <label className={labelClass}>Parceiros envolvidos</label>
+            <Controller
+              name="partnerIds"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  isMulti
+                  options={partners.map((partner) => ({ value: partner.id, label: partner.name }))}
+                  value={partners
+                    .filter((partner) => field.value?.includes(partner.id))
+                    .map((partner) => ({ value: partner.id, label: partner.name }))}
+                  onChange={(selected) =>
+                    field.onChange((selected || []).map((option) => option.value))
+                  }
+                  placeholder="Selecione os parceiros"
+                  aria-label="Parceiros envolvidos"
+                />
+              )}
+            />
+          </div>
+          <div className="space-y-1.5 md:col-span-2 xl:col-span-3">
+            <label className={labelClass}>Observações</label>
+            <textarea rows={3} className={textareaClass} {...register('observations')} aria-label="Observações" />
+            {errors.observations && <p className="text-xs text-rose-500">{errors.observations.message}</p>}
+          </div>
         </div>
-        <div className="space-y-2 lg:col-span-2">
-          <label className="text-xs font-semibold text-slate-500">Parceiros envolvidos</label>
-          <Controller
-            name="partnerIds"
-            control={control}
-            render={({ field }) => (
-              <Select
-                isMulti
-                options={partners.map((partner) => ({ value: partner.id, label: partner.name }))}
-                value={partners
-                  .filter((p) => field.value?.includes(p.id))
-                  .map((p) => ({ value: p.id, label: p.name }))}
-                onChange={(selected) => field.onChange(selected.map((o) => o.value))}
-                placeholder="Selecione os parceiros"
+      </section>
+
+      <section className="mt-6 space-y-4">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Divisão de lucro</h3>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <span className={labelClass}>Tipo de cálculo</span>
+            <div className="flex flex-wrap gap-3">
+              <label
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                  ceoShareType === 'PERCENT'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  value="PERCENT"
+                  checked={ceoShareType === 'PERCENT'}
+                  onChange={() => {
+                    setValue('ceoShareType', 'PERCENT');
+                    clearErrors('ceoShareValue');
+                  }}
+                />
+                <span>% dos juros</span>
+              </label>
+              <label
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                  ceoShareType === 'AMOUNT'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  value="AMOUNT"
+                  checked={ceoShareType === 'AMOUNT'}
+                  onChange={() => {
+                    setValue('ceoShareType', 'AMOUNT');
+                    clearErrors('ceoShareValue');
+                  }}
+                />
+                <span>Valor fixo (R$)</span>
+              </label>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label className={labelClass}>
+              {ceoShareType === 'PERCENT' ? 'Percentual aplicado' : 'Valor destinado aos CEOs'}
+            </label>
+            {ceoShareType === 'PERCENT' ? (
+              <Controller
+                name="ceoShareValue"
+                control={control}
+                render={({ field }) => (
+                  <input
+                    {...field}
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    className={inputClass}
+                    aria-label="Percentual de divisão dos CEOs"
+                  />
+                )}
+              />
+            ) : (
+              <Controller
+                name="ceoShareValue"
+                control={control}
+                render={({ field }) => (
+                  <CurrencyInput
+                    value={field.value ?? ''}
+                    onValueChange={(value) => field.onChange(value ?? '')}
+                    prefix="R$ "
+                    groupSeparator="."
+                    decimalSeparator="," 
+                    allowDecimals
+                    decimalsLimit={2}
+                    allowNegative={false}
+                    className={inputClass}
+                    placeholder="R$ 0,00"
+                    aria-label="Valor destinado aos CEOs"
+                  />
+                )}
               />
             )}
-          />
-        </div>
-        <div className="lg:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-            <p className="font-semibold text-slate-600">Lucro estimado (juros)</p>
-            <p className="text-base font-bold text-slate-800">
-              {calculatedInterest !== null ? fmtCurrency(calculatedInterest) : '—'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-            <p className="font-semibold text-slate-600">Cada CEO</p>
-            <p className="text-base font-bold text-slate-800">
-              {ceoShare !== null ? fmtCurrency(ceoShare) : '—'}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-            <p className="font-semibold text-slate-600">Parceiros ({partnerIds.length || 0})</p>
-            <p className="text-base font-bold text-slate-800">
-              {calculatedInterest !== null && ceoShare !== null
-                ? fmtCurrency(calculatedInterest - ceoShare * 2)
-                : '—'}
-            </p>
+            {errors.ceoShareValue && <p className="text-xs text-rose-500">{errors.ceoShareValue.message}</p>}
           </div>
         </div>
-        <div className="space-y-2 lg:col-span-2">
-          <label className="text-xs font-semibold text-slate-500">Observações</label>
-          <textarea
-            rows={3}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-            {...register('observations')}
-          />
-          {errors.observations && <p className="text-xs text-rose-500">{errors.observations.message}</p>}
+        <div className="rounded-xl bg-slate-50/80 p-4 text-sm text-slate-600">
+          <p className="font-medium text-slate-700">
+            Juros: {fmtCurrency(calculatedInterest || 0)} | CEOs: {fmtCurrency(ceoShareAmount || 0)} (
+            {ceoCount > 0 ? fmtCurrency(ceoShareEach || 0) : '—'}/ceo) | Parceiros: {fmtCurrency(partnerShareTotal || 0)}
+            {partnerIds.length > 0 ? ` (${fmtCurrency(partnerShareEach || 0)}/parceiro)` : ''}
+          </p>
         </div>
       </section>
 
       <div className="mt-6 flex justify-end gap-3">
         <button
           type="button"
-          className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+          className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
           onClick={onClose}
         >
           Cancelar
@@ -468,7 +591,7 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:bg-slate-300"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:bg-slate-300"
         >
           {isSubmitting ? 'Salvando...' : initialData ? 'Atualizar empréstimo' : 'Cadastrar empréstimo'}
         </button>
@@ -595,7 +718,7 @@ export default function LoansPage() {
       const params = { page, pageSize: pagination.pageSize, ...buildParams(extra) };
       const response = await fetchLoans(params);
       setLoans(response.items);
-      setPagination({ page, pageSize: pagination.pageSize, total: response.total });
+      setPagination((prev) => ({ page, pageSize: prev.pageSize, total: response.total }));
     } catch {
       addToast({ type: 'error', message: 'Erro ao carregar empréstimos' });
     } finally {
@@ -681,10 +804,9 @@ export default function LoansPage() {
   };
 
   const handleCancelLoan = async (loan) => {
-    const swal = ensureSwal();
-    const result = await swal.fire({
+    const result = await ReactSwal.fire({
       title: 'Deseja cancelar este empréstimo?',
-      text: 'Esta ação é permanente e não pode ser desfeita.',
+      text: 'Esta ação é permanente e não contabiliza em relatórios ou no dashboard.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Sim, cancelar',
@@ -720,7 +842,7 @@ export default function LoansPage() {
         showCloseButton: false,
         width: '90vw',
         customClass: {
-          popup: '!p-0 !bg-transparent max-w-5xl'
+          popup: '!p-0 !bg-transparent max-w-4xl'
         }
       }
     );
@@ -869,13 +991,22 @@ export default function LoansPage() {
                     <td className="px-4 py-3 text-xs text-slate-500">
                       {loan.observations ? loan.observations : '—'}
                     </td>
-                    <td className="px-4 py-3 text-sm text-slate-600">{orgaoLabel[loan.orgao] || loan.orgao}</td>
+                    <td className="px-4 py-3 text-sm text-slate-600">
+                      {orgaoLabel[loan.orgao] || loan.orgao}{' '}
+                      <span className="block text-xs text-slate-400">{fmtDate(loan.paymentDate)}</span>
+                    </td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-700">
                       {fmtCurrency(loan.interestAmount)}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-600">{fmtCurrency(loan.igorShare)}</td>
                     <td className="px-4 py-3 text-right text-slate-600">{fmtCurrency(loan.rickShare)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{loan.interestPercent}%</td>
+                    <td className="px-4 py-3 text-right text-slate-600">
+                      {Number(loan.interestPercent || 0).toLocaleString('pt-BR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                      })}
+                      %
+                    </td>
                     <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(loan.principal)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-col gap-2">

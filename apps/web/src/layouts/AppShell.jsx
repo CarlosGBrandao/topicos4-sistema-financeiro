@@ -1,6 +1,6 @@
-import { Menu, LogOut, LineChart, Users, Landmark, X } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
-import { useState } from 'react';
+import { Menu, LogOut, LineChart, Users, Landmark, FileBarChart, X, ChevronDown } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { useAuth } from '../stores/auth.jsx';
 
@@ -12,7 +12,15 @@ const navItems = [
 
 export default function AppShell({ children }) {
   const [open, setOpen] = useState(false);
+  const [reportsOpen, setReportsOpen] = useState(false);
+  const location = useLocation();
   const { user, logout } = useAuth();
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/reports')) {
+      setReportsOpen(true);
+    }
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-screen bg-muted">
@@ -59,6 +67,51 @@ export default function AppShell({ children }) {
               {label}
             </NavLink>
           ))}
+          <div className="mt-2 space-y-1">
+            <button
+              type="button"
+              onClick={() => setReportsOpen((prev) => !prev)}
+              className={clsx(
+                'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition',
+                location.pathname.startsWith('/reports')
+                  ? 'bg-primary text-white shadow'
+                  : 'text-slate-600 hover:bg-slate-100'
+              )}
+            >
+              <span className="flex items-center gap-3">
+                <FileBarChart className="h-5 w-5" /> Relatórios
+              </span>
+              <ChevronDown className={clsx('h-4 w-4 transition', reportsOpen && 'rotate-180')} />
+            </button>
+            {reportsOpen && (
+              <div className="ml-10 flex flex-col gap-1">
+                <NavLink
+                  to="/reports/dividends"
+                  className={({ isActive }) =>
+                    clsx(
+                      'rounded-lg px-3 py-2 text-sm font-medium transition',
+                      isActive ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-100'
+                    )
+                  }
+                  onClick={() => setOpen(false)}
+                >
+                  Relatório de Dividendos
+                </NavLink>
+                <NavLink
+                  to="/reports/loans"
+                  className={({ isActive }) =>
+                    clsx(
+                      'rounded-lg px-3 py-2 text-sm font-medium transition',
+                      isActive ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-100'
+                    )
+                  }
+                  onClick={() => setOpen(false)}
+                >
+                  Relatório Geral de Empréstimo
+                </NavLink>
+              </div>
+            )}
+          </div>
         </nav>
       </aside>
 

@@ -19,7 +19,8 @@
     "lint": "npm run lint --workspace apps/api && npm run lint --workspace apps/web",
     "format": "npm run format --workspace apps/api && npm run format --workspace apps/web",
     "db:push": "npm run db:push --workspace apps/api",
-    "db:seed": "npm run db:seed --workspace apps/api"
+    "db:seed": "npm run db:seed --workspace apps/api",
+    "postinstall": "npm run prisma:generate --workspace apps/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

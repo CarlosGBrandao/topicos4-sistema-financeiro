@@ -35,60 +35,71 @@ const paymentDateSchema = z
   .transform((value) => new Date(value))
   .refine((date) => !Number.isNaN(date.getTime()), 'Data de pagamento inválida');
 
-export const loanCreateSchema = z.object({
-  client: clientSchema,
-  orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']),
-  paymentDate: paymentDateSchema,
-  principal: z
+const numericField = () =>
+  z
     .string()
     .or(z.number())
     .transform((value) => Number(value))
-    .refine((value) => value > 0, 'Valor do empréstimo deve ser positivo'),
-  interestPercent: z
-    .string()
-    .or(z.number())
-    .transform((value) => Number(value))
-    .refine((value) => value >= 0 && value <= 100, 'Percentual de juros inválido'),
-  ceoPercentage: z
-    .string()
-    .or(z.number())
-    .transform((value) => Number(value))
-    .refine((value) => value >= 0 && value <= 100, '% dos CEOs deve estar entre 0 e 100'),
-  partnerIds: z.array(z.string()).default([]),
-  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).default('PENDENTE'),
-  creditorDisplayName: z.string().optional(),
-  observations: z.string().max(2000).optional(),
-  responsibleId: z.string().min(1, 'Responsável obrigatório')
-});
+    .refine((value) => !Number.isNaN(value), 'Valor inválido');
 
-export const loanUpdateSchema = z.object({
-  client: clientSchema.partial().optional(),
-  orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']).optional(),
-  paymentDate: paymentDateSchema.optional(),
-  principal: z
-    .string()
-    .or(z.number())
-    .transform((value) => Number(value))
-    .refine((value) => (Number.isNaN(value) ? false : value > 0), 'Valor inválido')
-    .optional(),
-  interestPercent: z
-    .string()
-    .or(z.number())
-    .transform((value) => Number(value))
-    .refine((value) => value >= 0 && value <= 100, 'Percentual inválido')
-    .optional(),
-  ceoPercentage: z
-    .string()
-    .or(z.number())
-    .transform((value) => Number(value))
-    .refine((value) => value >= 0 && value <= 100, '% dos CEOs inválido')
-    .optional(),
-  partnerIds: z.array(z.string()).optional(),
-  status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).optional(),
-  creditorDisplayName: z.string().optional(),
-  observations: z.string().max(2000).optional(),
-  responsibleId: z.string().min(1, 'Responsável obrigatório').optional()
-});
+export const loanCreateSchema = z
+  .object({
+    client: clientSchema,
+    orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']),
+    paymentDate: paymentDateSchema,
+    principal: numericField().refine((value) => value > 0, 'Valor do empréstimo deve ser positivo'),
+    interestPercent: numericField().refine(
+      (value) => value >= 0 && value <= 100,
+      'Percentual de juros inválido'
+    ),
+    ceoShareType: z.enum(['PERCENT', 'AMOUNT']),
+    ceoShareValue: numericField().refine((value) => value >= 0, 'Valor inválido'),
+    partnerIds: z.array(z.string()).default([]),
+    status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).default('PENDENTE'),
+    creditorDisplayName: z.string().optional(),
+    observations: z.string().max(2000).optional(),
+    responsibleReceiverId: z.string().min(1, 'Responsável obrigatório')
+  })
+  .superRefine((data, ctx) => {
+    if (data.ceoShareType === 'PERCENT' && data.ceoShareValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Percentual dos CEOs deve estar entre 0 e 100',
+        path: ['ceoShareValue']
+      });
+    }
+  });
+
+export const loanUpdateSchema = z
+  .object({
+    client: clientSchema.partial().optional(),
+    orgao: z.enum(['ORGAO_1', 'ORGAO_2', 'ORGAO_3', 'ORGAO_4']).optional(),
+    paymentDate: paymentDateSchema.optional(),
+    principal: numericField()
+      .refine((value) => value > 0, 'Valor inválido')
+      .optional(),
+    interestPercent: numericField()
+      .refine((value) => value >= 0 && value <= 100, 'Percentual inválido')
+      .optional(),
+    ceoShareType: z.enum(['PERCENT', 'AMOUNT']).optional(),
+    ceoShareValue: numericField()
+      .refine((value) => value >= 0, 'Valor inválido')
+      .optional(),
+    partnerIds: z.array(z.string()).optional(),
+    status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO', 'CANCELADO']).optional(),
+    creditorDisplayName: z.string().optional(),
+    observations: z.string().max(2000).optional(),
+    responsibleReceiverId: z.string().min(1, 'Responsável obrigatório').optional()
+  })
+  .superRefine((data, ctx) => {
+    if (data.ceoShareType === 'PERCENT' && data.ceoShareValue !== undefined && data.ceoShareValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Percentual dos CEOs deve estar entre 0 e 100',
+        path: ['ceoShareValue']
+      });
+    }
+  });
 
 export const loanStatusSchema = z.object({
   status: z.enum(['PENDENTE', 'EM_ANDAMENTO', 'CONCLUIDO'])
