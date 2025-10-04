@@ -54,6 +54,7 @@
     "react-currency-input-field": "3.6.11"
   },
   "dependencies": {
+    "sweetalert2": "^11.23.0",
     "typescript": "^5.9.3"
   }
 }

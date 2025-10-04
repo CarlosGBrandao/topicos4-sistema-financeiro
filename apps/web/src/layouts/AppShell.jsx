@@ -107,7 +107,7 @@ export default function AppShell({ children }) {
                   }
                   onClick={() => setOpen(false)}
                 >
-                  Relatório Geral de Empréstimo
+                  Relatório Geral
                 </NavLink>
               </div>
             )}

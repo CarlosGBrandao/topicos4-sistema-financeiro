@@ -1,6 +1,6 @@
 import PdfPrinter from 'pdfmake';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import ptBR from 'date-fns/locale/pt-BR/index.js';
 import prisma from '../lib/prisma.js';
 import { getPdfFonts } from '../pdf/fonts.js';
 import { buildLoanResponse, loadCeoContext, roundCurrency } from '../services/loan.presenter.js';

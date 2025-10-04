@@ -129,8 +129,7 @@ const phoneMask = (value) => {
   return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3');
 };
 
-const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
-  const { addToast } = useToast();
+const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose, addToast }) => {
   const labelClass = 'text-xs font-semibold text-slate-600';
   const inputClass =
     'w-full rounded-xl ring-1 ring-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:ring-2 focus:ring-primary focus:outline-none';
@@ -236,9 +235,7 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
     try {
       await onSubmit(payload);
       onClose();
-    } catch (error) {
-      // erro tratado fora
-    }
+    } catch {}
   };
 
   return (
@@ -395,7 +392,7 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
                   onValueChange={(val) => field.onChange(val ?? '')}
                   prefix="R$ "
                   groupSeparator="."
-                  decimalSeparator="," 
+                  decimalSeparator=","
                   allowDecimals
                   decimalsLimit={2}
                   allowNegative={false}
@@ -557,7 +554,7 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose }) => {
                     onValueChange={(value) => field.onChange(value ?? '')}
                     prefix="R$ "
                     groupSeparator="."
-                    decimalSeparator="," 
+                    decimalSeparator=","
                     allowDecimals
                     decimalsLimit={2}
                     allowNegative={false}
@@ -835,6 +832,7 @@ export default function LoansPage() {
           initialData={loan}
           onSubmit={(values) => (loan ? handleUpdateLoan(loan, values) : handleCreateLoan(values))}
           onClose={close}
+          addToast={addToast}
         />
       ),
       {
