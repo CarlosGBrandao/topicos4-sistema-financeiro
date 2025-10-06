@@ -8,7 +8,7 @@ import { useToast } from '../components/ToastProvider.jsx';
 
 const tabs = [
   { key: 'annual', label: 'Anual (12 meses)' },
-  { key: 'monthly', label: 'Mensal (mês atual)' }
+  { key: 'monthly', label: 'Mensal (mês atual)' },
 ];
 
 export default function DashboardPage() {
@@ -77,7 +77,9 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-slate-800">Movimentação financeira</h2>
-            <p className="text-sm text-slate-500">Acompanhe os principais indicadores de principal e total com juros.</p>
+            <p className="text-sm text-slate-500">
+              Acompanhe os principais indicadores de principal e total com juros.
+            </p>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-slate-100 p-1 text-sm">
             {tabs.map((tab) => (
@@ -95,7 +97,9 @@ export default function DashboardPage() {
         </div>
         <div className="mt-6 h-80">
           {loading ? (
-            <div className="flex h-full items-center justify-center text-sm text-slate-400">Carregando gráfico...</div>
+            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+              Carregando gráfico...
+            </div>
           ) : (
             <DualLineChart data={chartData} />
           )}

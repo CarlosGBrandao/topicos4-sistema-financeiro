@@ -43,7 +43,7 @@ async function ensureCeoUser() {
   const exists = await prisma.user.findUnique({ where: { email: CEO_EMAIL } });
   if (!exists) {
     const hash = await bcrypt.hash(CEO_PASSWORD, 10);
-    await prisma.user.create({ data: { email: CEO_EMAIL, passwordHash: hash, name: 'CEO' } });
+    await prisma.user.create({ data: { email: CEO_EMAIL, passwordHash: hash, name: 'CEO', role: 'ADMIN' } });
     console.log('CEO criado:', CEO_EMAIL);
   }
 }

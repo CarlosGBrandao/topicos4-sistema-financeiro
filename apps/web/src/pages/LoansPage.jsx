@@ -235,7 +235,9 @@ const LoanForm = ({ partners, ceos, onSubmit, initialData, onClose, addToast }) 
     try {
       await onSubmit(payload);
       onClose();
-    } catch {}
+    } catch (error) {
+      addToast({ type: 'error', message: error.message || 'Erro ao processar o empréstimo.' });
+    } 
   };
 
   return (
@@ -848,9 +850,6 @@ export default function LoansPage() {
 
   const pageCount = useMemo(() => Math.ceil(pagination.total / pagination.pageSize), [pagination]);
 
-  const actionBtn =
-    'flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60';
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -925,177 +924,205 @@ export default function LoansPage() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-slate-100 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Cliente</th>
-              <th className="px-4 py-3">Observações</th>
-              <th className="px-4 py-3">Data (órgão)</th>
-              <th className="px-4 py-3 text-right">Juros</th>
-              <th className="px-4 py-3 text-right">Igor</th>
-              <th className="px-4 py-3 text-right">Rick</th>
-              <th className="px-4 py-3 text-right">Taxa</th>
-              <th className="px-4 py-3 text-right">Valor emprestado atual</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Parceiros</th>
-              <th className="px-4 py-3">Responsável</th>
-              <th className="px-4 py-3 w-[240px]">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading ? (
-              <tr>
-                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">
-                  Carregando empréstimos...
-                </td>
-              </tr>
-            ) : loans.length === 0 ? (
-              <tr>
-                <td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-400">
-                  Nenhum empréstimo encontrado.
-                </td>
-              </tr>
-            ) : (
-              loans.map((loan) => {
-                const status = statusBadge[loan.status] || {
-                  label: loan.status,
-                  color: 'bg-slate-200 text-slate-700'
-                };
-                const overdue = overdueBadge(loan.overdue);
-                const isCancelled = loan.status === 'CANCELADO';
-                return (
-                  <tr
-                    key={loan.id}
-                    className={`${isCancelled ? 'bg-slate-100 text-slate-500' : 'bg-white'} transition`}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-1">
-                        <span className="font-semibold text-slate-700">{loan.client.name}</span>
-                        <span className="text-xs text-slate-400">CPF {loan.client.cpf}</span>
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <span>#{loan.shortId}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${overdue.color}`}>
+      <div className="space-y-4">
+        {loading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-400 shadow-sm">
+            Carregando empréstimos...
+          </div>
+        ) : loans.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-400 shadow-sm">
+            Nenhum empréstimo encontrado.
+          </div>
+        ) : (
+          loans.map((loan) => {
+            const status = statusBadge[loan.status] || {
+              label: loan.status,
+              color: 'bg-slate-200 text-slate-700'
+            };
+            const overdue = overdueBadge(loan.overdue);
+            const isCancelled = loan.status === 'CANCELADO';
+            return (
+              <div
+                key={loan.id}
+                className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition ${
+                  isCancelled ? 'bg-slate-50 opacity-75' : ''
+                }`}
+              >
+                {/* Header do Card - Cliente e Status */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex-1">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                      <div>
+                        <h3 className="text-lg font-semibold text-slate-800">{loan.client.name}</h3>
+                        <p className="text-sm text-slate-500">CPF: {loan.client.cpf}</p>
+                        <div className="mt-1 flex items-center gap-2">
+                          <span className="text-xs text-slate-400">#{loan.shortId}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${overdue.color}`}>
                             {overdue.label}
                           </span>
                           {isCancelled && (
-                            <span className="rounded-full bg-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                            <span className="rounded-full bg-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-700">
                               CANCELADO
                             </span>
                           )}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      {loan.observations ? loan.observations : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-600">
-                      {orgaoLabel[loan.orgao] || loan.orgao}{' '}
-                      <span className="block text-xs text-slate-400">{fmtDate(loan.paymentDate)}</span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-700">
-                      {fmtCurrency(loan.interestAmount)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-slate-600">{fmtCurrency(loan.igorShare)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{fmtCurrency(loan.rickShare)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">
-                      {Number(loan.interestPercent || 0).toLocaleString('pt-BR', {
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:items-end">
+                    <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${status.color}`}>
+                      {status.label}
+                    </span>
+                    <select
+                      className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 disabled:bg-slate-100"
+                      value={loan.status}
+                      onChange={(event) => handleStatusChange(loan, event.target.value)}
+                      disabled={isCancelled}
+                    >
+                      {statusUpdateOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Informações Principais */}
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Órgão/Data</p>
+                    <p className="text-sm font-medium text-slate-700">{orgaoLabel[loan.orgao] || loan.orgao}</p>
+                    <p className="text-xs text-slate-500">{fmtDate(loan.paymentDate)}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Valor Principal</p>
+                    <p className="text-lg font-bold text-slate-800">{fmtCurrency(loan.principal)}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Juros</p>
+                    <p className="text-lg font-bold text-emerald-600">{fmtCurrency(loan.interestAmount)}</p>
+                    <p className="text-xs text-slate-500">
+                      Taxa: {Number(loan.interestPercent || 0).toLocaleString('pt-BR', {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2
-                      })}
-                      %
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-slate-700">{fmtCurrency(loan.principal)}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col gap-2">
-                        <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${status.color}`}>
-                          {status.label}
-                        </span>
-                        <select
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 disabled:bg-slate-100"
-                          value={loan.status}
-                          onChange={(event) => handleStatusChange(loan, event.target.value)}
-                          disabled={isCancelled}
-                        >
-                          {statusUpdateOptions.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                      })}%
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Distribuição</p>
+                    <div className="space-y-1 text-xs text-slate-600">
+                      <div className="flex justify-between">
+                        <span>Igor:</span>
+                        <span className="font-medium">{fmtCurrency(loan.igorShare)}</span>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{loan.partnerNames.join(', ') || 'Somente CEO'}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500">{loan.responsible?.name ?? '—'}</td>
-                    <td className="px-4 py-3 w-[240px]">
-                      <div className="grid grid-cols-1 gap-2">
-                        <button
-                          className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`}
-                          onClick={() => handleDownload(loan, 'contract')}
-                        >
-                          <Download className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Contrato</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`}
-                          onClick={() => handleDownload(loan, 'debt')}
-                        >
-                          <Download className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Dívida</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`}
-                          onClick={() => handleDownload(loan, 'confissao-divida')}
-                        >
-                          <Download className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Confissão</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-slate-200 text-slate-600 hover:bg-slate-100`}
-                          onClick={() => handleDownload(loan, 'nota-promissoria')}
-                        >
-                          <Download className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Promissória</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-emerald-200 text-emerald-600 hover:bg-emerald-50`}
-                          onClick={() => handleWhatsapp(loan)}
-                          disabled={isCancelled}
-                        >
-                          <MessageCircle className="h-4 w-4 shrink-0" />
-                          <span className="truncate">WhatsApp</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-primary text-primary hover:bg-primary/10`}
-                          onClick={() => handleOpenOccurrences(loan)}
-                        >
-                          <StickyNote className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Ocorrências</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-sky-200 text-sky-600 hover:bg-sky-50`}
-                          onClick={() => openLoanModal(loan)}
-                          disabled={isCancelled}
-                        >
-                          <Pencil className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Editar</span>
-                        </button>
-                        <button
-                          className={`${actionBtn} border-rose-200 text-rose-600 hover:bg-rose-50`}
-                          onClick={() => handleCancelLoan(loan)}
-                          disabled={isCancelled}
-                        >
-                          <Ban className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Cancelar</span>
-                        </button>
+                      <div className="flex justify-between">
+                        <span>Rick:</span>
+                        <span className="font-medium">{fmtCurrency(loan.rickShare)}</span>
                       </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Informações Adicionais */}
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Parceiros</p>
+                    <p className="text-sm text-slate-700">{loan.partnerNames.join(', ') || 'Somente CEO'}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Responsável</p>
+                    <p className="text-sm text-slate-700">{loan.responsible?.name ?? '—'}</p>
+                  </div>
+                </div>
+
+                {loan.observations && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Observações</p>
+                    <p className="text-sm text-slate-700">{loan.observations}</p>
+                  </div>
+                )}
+
+                {/* Botões de Ação */}
+                <div className="mt-6 border-t border-slate-100 pt-4">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                      onClick={() => handleDownload(loan, 'contract')}
+                    >
+                      <Download className="h-4 w-4" />
+                      Contrato
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                      onClick={() => handleDownload(loan, 'debt')}
+                    >
+                      <Download className="h-4 w-4" />
+                      Dívida
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                      onClick={() => handleDownload(loan, 'confissao-divida')}
+                    >
+                      <Download className="h-4 w-4" />
+                      Confissão
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                      onClick={() => handleDownload(loan, 'nota-promissoria')}
+                    >
+                      <Download className="h-4 w-4" />
+                      Promissória
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-600 transition hover:bg-emerald-50"
+                      onClick={() => handleWhatsapp(loan)}
+                      disabled={isCancelled}
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                      WhatsApp
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-primary px-3 py-2 text-xs font-medium text-primary transition hover:bg-primary/10"
+                      onClick={() => handleOpenOccurrences(loan)}
+                    >
+                      <StickyNote className="h-4 w-4" />
+                      Ocorrências
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-sky-200 px-3 py-2 text-xs font-medium text-sky-600 transition hover:bg-sky-50"
+                      onClick={() => openLoanModal(loan)}
+                      disabled={isCancelled}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Editar
+                    </button>
+
+                    <button
+                      className="flex items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-medium text-rose-600 transition hover:bg-rose-50"
+                      onClick={() => handleCancelLoan(loan)}
+                      disabled={isCancelled}
+                    >
+                      <Ban className="h-4 w-4" />
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {pageCount > 1 && (

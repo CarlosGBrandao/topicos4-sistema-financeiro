@@ -181,7 +181,10 @@ export const createLoan = async (req, res) => {
         await syncLoanPartners(tx, loan.id, payload.partnerIds);
       }
 
-      return loadLoanWithRelations(loan.id);
+      return await tx.loan.findUnique({
+        where: { id: loan.id },
+        ...loanSelect
+      });
     });
 
     const ceoContext = await loadCeoContext();

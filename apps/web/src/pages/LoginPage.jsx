@@ -72,14 +72,6 @@ export default function LoginPage() {
             {isSubmitting ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
-        <div className="mt-6 rounded-lg bg-muted p-4 text-xs text-slate-500">
-          <p>
-            <strong>Email:</strong> rick.brandao@icloud.com
-          </p>
-          <p>
-            <strong>Senha:</strong> Senha2020@@
-          </p>
-        </div>
       </div>
     </div>
   );
