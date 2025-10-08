@@ -49,7 +49,7 @@ export default function LoginPage() {
             <input
               type="email"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              placeholder="rick.brandao@icloud.com"
+              placeholder=""
               {...register('email')}
             />
             {errors.email && <p className="text-xs text-rose-500">{errors.email.message}</p>}

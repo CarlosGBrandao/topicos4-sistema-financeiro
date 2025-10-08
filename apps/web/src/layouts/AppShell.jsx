@@ -41,7 +41,7 @@ export default function AppShell({ children }) {
         )}
       >
         <div className="flex items-center justify-between border-b px-6 py-4">
-          <span className="text-lg font-semibold text-primary">Banco Amigão</span>
+          <span className="text-lg font-semibold text-primary">Banco Amigão & Alemão</span>
           <button
             className="rounded-full p-2 text-slate-600 hover:bg-muted lg:hidden"
             onClick={() => setOpen(false)}
