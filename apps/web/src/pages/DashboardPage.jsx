@@ -41,7 +41,7 @@ export default function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           icon={Users}
-          label="Parceiros ativos (TESTE)"
+          label="Parceiros ativos (TESTE)z"
           value={loading ? '...' : cards.activePartners}
           helper="Rede comprometida com o sucesso"
         />

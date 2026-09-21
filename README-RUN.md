@@ -84,7 +84,4 @@ Serviços expostos:
 - API: 4000
 - Web: 5173
 
-## Credenciais
 
-- Email: `rick.brandao@icloud.com`
-- Senha: `Senha2020@@`

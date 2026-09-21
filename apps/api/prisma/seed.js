@@ -3,23 +3,16 @@ import prisma from '../src/lib/prisma.js';
 import { hashPassword } from '../src/lib/password.js';
 
 async function main() {
-  const rickPassword = await hashPassword('Senha2020@@');
-  const igorPassword = await hashPassword('Senha2020@@');
+  const adminPassword = await hashPassword('Senha@@');
 
+  // Apenas um CEO genérico
   const ceos = [
     {
-      name: 'Mago',
-      email: 'rick.brandao@icloud.com',
+      name: 'Joao Silva',
+      email: 'admin@gmail.com',
       role: 'CEO',
       loginEnabled: true,
-      passwordHash: rickPassword
-    },
-    {
-      name: 'Igor',
-      email: 'igor@amigao.local',
-      role: 'CEO',
-      loginEnabled: false,
-      passwordHash: igorPassword
+      passwordHash: adminPassword
     }
   ];
 
@@ -42,9 +35,13 @@ async function main() {
     });
   }
 
+
   const partners = [
-    { name: 'Vitor', active: true },
-    { name: 'Igor', active: true }
+    { name: 'Arthur', active: true },
+    { name: 'Thiago', active: true },
+    { name: 'Mariana', active: true },
+    { name: 'Felipe', active: true },
+    { name: 'Camila', active: true }
   ];
 
   for (const partner of partners) {

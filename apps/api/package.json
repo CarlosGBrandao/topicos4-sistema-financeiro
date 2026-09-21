@@ -7,6 +7,7 @@
     "dev": "nodemon src/index.js",
     "build": "echo \"API: Nao precisa de build (JS), pulando.\"",
     "start": "node src/index.js",
+    "prisma:generate": "prisma generate",
     "lint": "eslint \"src/**/*.js\"",
     "format": "prettier --write \"src/**/*.js\"",
     "test": "node --test",
