@@ -1,0 +1,549 @@
+{
+  "info": {
+    "_postman_id": "30ab886f-5c0e-4e31-bdf7-a64cd5a004c7",
+    "name": "API Backend — Casos CT-01 a CT-18",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const requestName = pm.info.requestName;",
+          "if (!requestName.startsWith('[API-CT-') || pm.request.method !== 'POST' || !pm.request.url.toString().endsWith('/loans')) return;",
+          "const caseId = requestName.substring(8, 10);",
+          "const addMonths = (date, months) => { const result = new Date(date); const day = result.getUTCDate(); result.setUTCDate(1); result.setUTCMonth(result.getUTCMonth() + months); const lastDay = new Date(Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0)).getUTCDate(); result.setUTCDate(Math.min(day, lastDay)); return result; };",
+          "const now = new Date();",
+          "const oneMonth = addMonths(now, 1);",
+          "const overrides = {",
+          "  '02': { client: { rg: 'MG-123@45' } },",
+          "  '03': { client: { cpf: '12345678901' } },",
+          "  '04': { interestPercent: 'trinta' },",
+          "  '05': { principal: 'mil reais' },",
+          "  '06': { paymentDate: new Date(oneMonth.getTime() - 86400000).toISOString() },",
+          "  '07': { paymentDate: oneMonth.toISOString() },",
+          "  '08': { paymentDate: addMonths(now, 2).toISOString() },",
+          "  '09': { interestPercent: 99.99 },",
+          "  '10': { interestPercent: 100 },",
+          "  '11': { interestPercent: 100.01 },",
+          "  '12': { interestPercent: -0.01 },",
+          "  '13': { interestPercent: 0 },",
+          "  '14': { interestPercent: 0.01 }",
+          "};",
+          "const payload = {",
+          "  client: { fullName: 'André Gomes', cpf: '00814668208', rg: 'MG-1234', origin: 'INDICACAO', primaryPhone: '92981997796', secondaryPhone: '92981776894', residentialAddress: 'Rua Raimundo Sodré', workAddress: 'Rua Lurdes', familyContactName: 'Mãe', familyContactPhone: '92934565217' },",
+          "  paymentDate: addMonths(now, 2).toISOString(),",
+          "  orgao: 'ORGAO_1',",
+          "  principal: 1000,",
+          "  interestPercent: 30,",
+          "  ceoShareType: 'PERCENT',",
+          "  ceoShareValue: 30,",
+          "  responsibleReceiverId: pm.collectionVariables.get('userId'),",
+          "  partnerIds: [pm.environment.get('partnerId')],",
+          "  observations: 'teste'",
+          "};",
+          "const override = overrides[caseId] || {};",
+          "if (override.client) Object.assign(payload.client, override.client);",
+          "const loanOverrides = Object.assign({}, override);",
+          "delete loanOverrides.client;",
+          "Object.assign(payload, loanOverrides);",
+          "pm.variables.set('loanPayload', JSON.stringify(payload));"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const name = pm.info.requestName;",
+          "if (name === '[SETUP] autentica usuário de teste') {",
+          "  pm.test(name, function () {",
+          "    pm.expect(pm.response.code).to.equal(200);",
+          "    const body = pm.response.json();",
+          "    pm.expect(body.error).to.equal(null);",
+          "    pm.expect(body.data.token).to.be.a('string');",
+          "    pm.expect(body.data.user.role).to.equal('CEO');",
+          "    pm.collectionVariables.set('token', body.data.token);",
+          "    pm.collectionVariables.set('userId', body.data.user.id);",
+          "  });",
+          "  return;",
+          "}",
+          "const body = pm.response.json();",
+          "const expectBadRequest = () => {",
+          "  pm.expect(pm.response.code).to.equal(400);",
+          "  pm.expect(body.data).to.equal(null);",
+          "  pm.expect(body.error).to.be.a('string');",
+          "  pm.expect(body.error.length).to.be.greaterThan(0);",
+          "};",
+          "pm.test(name, function () {",
+          "  switch (name) {",
+          "    case '[API-CT-01] cria empréstimo válido':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.error).to.equal(null);",
+          "      pm.expect(body.data.client.name).to.equal('André Gomes');",
+          "      pm.expect(body.data.client.cpf).to.equal('00814668208');",
+          "      pm.expect(body.data.principal).to.equal(1000);",
+          "      pm.expect(body.data.interestAmount).to.equal(300);",
+          "      pm.expect(body.data.totalWithInterest).to.equal(1300);",
+          "      pm.expect(body.data.ceoShare.amount).to.equal(90);",
+          "      pm.expect(body.data.partnerShare.total).to.equal(210);",
+          "      pm.expect(body.data.partnerNames).to.deep.equal(['Felipe']);",
+          "      pm.collectionVariables.set('createdLoanId', body.data.id);",
+          "      break;",
+          "    case '[API-CT-01] confirma empréstimo na listagem':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.data.total).to.equal(Number(pm.environment.get('baselineLoanCount')) + 1);",
+          "      pm.expect(body.data.items.some((loan) => loan.id === pm.collectionVariables.get('createdLoanId'))).to.equal(true);",
+          "      break;",
+          "    case '[API-CT-01] consulta detalhes do empréstimo':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.data.id).to.equal(pm.collectionVariables.get('createdLoanId'));",
+          "      pm.expect(body.data.client.name).to.equal('André Gomes');",
+          "      break;",
+          "    case '[API-CT-02] rejeita RG com caracteres especiais':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-03] rejeita CPF matematicamente inválido':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-04] rejeita texto no campo numérico da taxa de juros':",
+          "    case '[API-CT-05] rejeita texto no campo numérico do valor principal':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-06] rejeita data de pagamento abaixo de um mês':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-07] aceita data de pagamento exatamente um mês à frente':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.error).to.equal(null);",
+          "      pm.expect(body.data.paymentDate).to.equal(pm.variables.get('loanPayload') ? JSON.parse(pm.variables.get('loanPayload')).paymentDate : null);",
+          "      break;",
+          "    case '[API-CT-08] aceita data de pagamento acima de um mês':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.error).to.equal(null);",
+          "      break;",
+          "    case '[API-CT-09] aceita taxa de juros 0,01% abaixo do máximo':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.data.interestPercent).to.equal(99.99);",
+          "      break;",
+          "    case '[API-CT-10] aceita taxa de juros no limite máximo de 100%':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.data.interestPercent).to.equal(100);",
+          "      break;",
+          "    case '[API-CT-11] rejeita taxa de juros acima de 100%':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-12] rejeita taxa de juros abaixo de 0%':",
+          "      expectBadRequest();",
+          "      break;",
+          "    case '[API-CT-13] aceita taxa de juros no limite mínimo de 0%':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.data.interestPercent).to.equal(0);",
+          "      break;",
+          "    case '[API-CT-14] aceita taxa de juros 0,01% acima do mínimo':",
+          "      pm.expect(pm.response.code).to.equal(201);",
+          "      pm.expect(body.data.interestPercent).to.equal(0.01);",
+          "      break;",
+          "    case '[API-CT-15] marca empréstimos pendentes vencidos como atrasados':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.error).to.equal(null);",
+          "      pm.expect(body.data.cards.overdueCount).to.equal(3);",
+          "      pm.expect(body.data.cards.overdueTotal).to.equal(3900);",
+          "      break;",
+          "case '[API-CT-15] confirma empréstimo vencido como atrasado':",
+          "  pm.expect(pm.response.code).to.equal(200);",
+          "  pm.expect(body.data.status).to.equal('PENDENTE');",
+          "  pm.expect(body.data.overdue).to.equal(true);",
+          "  break;",
+          "    case '[API-CT-16] marca empréstimo concluído vencido como não atrasado':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.data.status).to.equal('CONCLUIDO');",
+          "      pm.expect(body.data.overdue).to.equal(false);",
+          "      break;",
+          "    case '[API-CT-16] confirma contagem após conclusão':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.data.cards.overdueCount).to.equal(2);",
+          "      pm.expect(body.data.cards.overdueTotal).to.equal(2600);",
+          "      break;",
+          "    case '[API-CT-17] cancela empréstimo pendente vencido':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "      pm.expect(body.data.status).to.equal('CANCELADO');",
+          "      pm.expect(body.data.canceled).to.equal(true);",
+          "      pm.expect(body.data.overdue).to.equal(false);",
+          "      break;",
+          "    case '[API-CT-17] confirma contagem após cancelamento':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "  pm.expect(body.data.cards.overdueCount).to.equal(2);",
+          "  pm.expect(body.data.cards.overdueTotal).to.equal(2600);",
+          "      break;",
+          "    case '[API-CT-18] não marca empréstimo futuro como atrasado':",
+          "      pm.expect(pm.response.code).to.equal(200);",
+          "  pm.expect(body.data.cards.overdueCount).to.equal(3);",
+          "  pm.expect(body.data.cards.overdueTotal).to.equal(3900);",
+          "  break;",
+          "case '[API-CT-18] confirma empréstimo futuro como não atrasado':",
+          "  pm.expect(pm.response.code).to.equal(200);",
+          "  pm.expect(body.data.status).to.equal('PENDENTE');",
+          "  pm.expect(body.data.overdue).to.equal(false);",
+          "      break;",
+          "    default:",
+          "      throw new Error('Teste sem asserções configuradas: ' + name);",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "[SETUP] autentica usuário de teste",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "[API-CT-01] cria empréstimo válido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-01] confirma empréstimo na listagem",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/loans?pageSize=10"
+      }
+    },
+    {
+      "name": "[API-CT-01] consulta detalhes do empréstimo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/loans/{{createdLoanId}}"
+      }
+    },
+    {
+      "name": "[API-CT-02] rejeita RG com caracteres especiais",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-03] rejeita CPF matematicamente inválido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-04] rejeita texto no campo numérico da taxa de juros",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-05] rejeita texto no campo numérico do valor principal",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-06] rejeita data de pagamento abaixo de um mês",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-07] aceita data de pagamento exatamente um mês à frente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-08] aceita data de pagamento acima de um mês",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-09] aceita taxa de juros 0,01% abaixo do máximo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-10] aceita taxa de juros no limite máximo de 100%",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-11] rejeita taxa de juros acima de 100%",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-12] rejeita taxa de juros abaixo de 0%",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-13] aceita taxa de juros no limite mínimo de 0%",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-14] aceita taxa de juros 0,01% acima do mínimo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loanPayload}}"
+        },
+        "url": "{{baseUrl}}/loans"
+      }
+    },
+    {
+      "name": "[API-CT-15] marca empréstimos pendentes vencidos como atrasados",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/summary"
+      }
+    },
+    {
+      "name": "[API-CT-15] confirma empréstimo vencido como atrasado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/loans/{{overdueLoanId}}"
+      }
+    },
+    {
+      "name": "[API-CT-16] marca empréstimo concluído vencido como não atrasado",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"status\":\"CONCLUIDO\"}"
+        },
+        "url": "{{baseUrl}}/loans/{{completedLoanId}}/status"
+      }
+    },
+    {
+      "name": "[API-CT-16] confirma contagem após conclusão",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/summary"
+      }
+    },
+    {
+      "name": "[API-CT-17] cancela empréstimo pendente vencido",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/loans/{{cancelableLoanId}}/cancel"
+      }
+    },
+    {
+      "name": "[API-CT-17] confirma contagem após cancelamento",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/summary"
+      }
+    },
+    {
+      "name": "[API-CT-18] não marca empréstimo futuro como atrasado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/dashboard/summary"
+      }
+    },
+    {
+      "name": "[API-CT-18] confirma empréstimo futuro como não atrasado",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/loans/{{futureLoanId}}"
+      }
+    }
+  ]
+}

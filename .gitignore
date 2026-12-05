@@ -5,3 +5,5 @@ prisma/dev.db
 prisma/dev.db-journal
 coverage/
 *.log
+/apps/web/test-results/
+/apps/web/playwright-report/

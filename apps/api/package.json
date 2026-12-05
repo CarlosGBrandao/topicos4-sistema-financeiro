@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "lint": "eslint \"src/**/*.js\"",
     "format": "prettier --write \"src/**/*.js\"",
-    "test": "node --test",
+    "test": "node tests/run-newman.js",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js"
   },
@@ -33,6 +33,7 @@
     "@prisma/client": "^6.16.3",
     "eslint": "^8.56.0",
     "eslint-config-prettier": "^9.1.0",
+    "newman": "^6.2.3",
     "nodemon": "^3.1.10",
     "prettier": "^3.1.1",
     "prisma": "5.18.0"
