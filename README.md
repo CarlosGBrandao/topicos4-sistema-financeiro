@@ -1,5 +1,7 @@
 # Banco Amigão
 
+[![Automated tests](https://github.com/CarlosGBrandao/topicos4-sistema-financeiro/actions/workflows/tests.yml/badge.svg)](https://github.com/CarlosGBrandao/topicos4-sistema-financeiro/actions/workflows/tests.yml)
+
 Banco Amigão é um sistema full-stack de controle de empréstimos pensado para o CEO "Mago" administrar parceiros, clientes e operações de crédito com eficiência e carinho. O monorepo reúne frontend React e backend Express compartilhando padrões de qualidade, autenticação segura (JWT) e geração de documentos oficiais em PDF.
 
 ## Visão geral
