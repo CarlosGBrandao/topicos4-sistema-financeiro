@@ -4,7 +4,7 @@ Banco Amigão é um sistema full-stack de controle de empréstimos pensado para 
 
 ## Visão geral
 
-- **Autenticação restrita** ao CEO (`rick.brandao@icloud.com` / `Senha2020@@`).
+- **Autenticação restrita** ao CEO (`admin@gmail.com` / `Senha@@`).
 - **Dashboard analítico** com cartões estratégicos e gráficos anuais/mensais (principal x total com juros).
 - **Gestão de parceiros** com busca inteligente, alternância de atividade, alertas para duplicidades e fluxo de criação/edição.
 - **Operações de empréstimo** completas: filtros combinados, status editável, geração de contratos/declarações/nota promissória, cálculo automático de juros e atraso, cobrança via WhatsApp e histórico de ocorrências.
