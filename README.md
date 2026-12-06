@@ -25,24 +25,69 @@ Banco Amigão é um sistema full-stack de controle de empréstimos pensado para 
 ```
 
 ### Backend (apps/api)
+
 - Express, Prisma ORM (SQLite dev / PostgreSQL prod), validações com Zod.
 - JWT + bcrypt, middleware de segurança e respostas padronizadas `{ data, error }`.
 - Rotas para autenticação, dashboard, parceiros, empréstimos, ocorrências e PDFs.
 - Seeds (`npm run db:seed`) geram CEO e parceiros Vitor/Igor.
-- Testes mínimos (`npm test`) asseguram cálculos de juros e atraso.
+- Testes de API automatizados com Postman/Newman, rastreados aos casos CT-01 a CT-18.
 
 ### Frontend (apps/web)
+
 - React 18 com Vite, Tailwind, Radix UI, React Hook Form + Zod.
 - Axios + interceptors para token JWT, armazenamento em `localStorage`.
 - Tabelas responsivas, gráficos (Recharts), selects avançados (react-select) e máscaras amigáveis (react-currency-input-field, react-datepicker).
 - Toasts contextuais, estados de loading/empty e UX mobile-first.
+- Testes de interface automatizados com Playwright para login, cadastro de parceiro e empréstimo.
 
 ### Documentos e PDFs
+
 - Modelos prontos com pdfmake (fonte Roboto) gerando quatro documentos oficiais.
 - Endpoints extras: `/loans/:id/documents/confissao-divida` e `/loans/:id/documents/nota-promissoria` com preenchimento completo, testemunhas opcionais e formatos solicitados.
 
 ### Docker (opcional)
+
 - `docker-compose.yml` sobe Postgres + API + Web configurados para produção containerizada.
+
+## Testes automatizados
+
+Instale as dependências na raiz do repositório, se ainda não estiverem instaladas:
+
+```bash
+npm run install:all
+```
+
+### Testes de UI (Playwright)
+
+Execute na raiz:
+
+```bash
+npm run test:e2e --workspace apps/web
+```
+
+O Playwright inicia o servidor do frontend automaticamente. Os testes simulam as respostas da API e cobrem os fluxos de login, cadastro de parceiro e cadastro de empréstimo, incluindo cenários negativos. Se o Chromium ainda não estiver instalado, instale-o com:
+
+```bash
+npx playwright install chromium
+```
+
+O relatório JSON é salvo em `apps/web/test-results/ui-test-results.json`.
+
+### Testes de API (Newman)
+
+Execute na raiz:
+
+```bash
+npm test --workspace apps/api
+```
+
+O runner prepara um banco SQLite temporário e executa cada caso CT em isolamento; não é necessário iniciar a API ou preparar o banco de desenvolvimento manualmente. O relatório JSON fica em `apps/api/api-test.log` e o histórico resumido em `apps/api/api-test-history.log`.
+
+### Isolamento de dependências externas
+
+Nos testes de UI, `mockApi` intercepta as chamadas `**/api/**` com o `page.route` do Playwright e responde com dados determinísticos usando `route.fulfill`. Assim, o frontend é testado sem depender do backend real ou do banco de dados; o mock também permite simular respostas negativas, como HTTP 401 no login. Chamadas de API não previstas pelo mock retornam 404.
+
+Nos testes de API, a dependência de persistência também é isolada: o runner inicia a API real, mas cria um banco SQLite temporário e independente para cada CT, removendo-o ao final. O banco de desenvolvimento não é utilizado.
 
 ## Roadmap sugerido
 
