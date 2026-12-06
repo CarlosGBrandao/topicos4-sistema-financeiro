@@ -85,6 +85,10 @@ npm test --workspace apps/api
 
 O runner prepara um banco SQLite temporário e executa cada caso CT em isolamento; não é necessário iniciar a API ou preparar o banco de desenvolvimento manualmente. O relatório JSON fica em `apps/api/api-test.log` e o histórico resumido em `apps/api/api-test-history.log`.
 
+## Extras
+
+- **GitHub Actions:** o [workflow de testes](.github/workflows/tests.yml) executa as suítes de UI e API a cada push e pull request. O badge no topo deste README mostra o status da execução.
+
 ### Isolamento de dependências externas
 
 Nos testes de UI, `mockApi` intercepta as chamadas `**/api/**` com o `page.route` do Playwright e responde com dados determinísticos usando `route.fulfill`. Assim, o frontend é testado sem depender do backend real ou do banco de dados; o mock também permite simular respostas negativas, como HTTP 401 no login. Chamadas de API não previstas pelo mock retornam 404.
